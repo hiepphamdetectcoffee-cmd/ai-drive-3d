@@ -37,9 +37,9 @@ Statuses are synchronized with [`task-status.json`](task-status.json). Phase 01 
 - **Scope:** Vite/React/strict TypeScript, Tailwind, Zustand, lint, unit/E2E test tooling, build, GitHub Actions, dashboard shell, design tokens, day/night, primary navigation info, fullscreen, assistant demo panel.
 - **Dependencies:** T00-02, T01-00.
 - **Acceptance criteria:** commands `dev`, `lint`, `typecheck`, `test`, `test:e2e`, `build` exist; CI invokes all required gates; layout follows `UI-DESIGN-SYSTEM.md`; no paid services or backend.
-- **Implementation notes:** exact package pins and lockfile are part of the scaffold; no remote fonts/assets.
+- **Implementation notes:** direct package versions are exact-pinned and no remote assets are used. No lockfile could be generated in this environment; CI currently uses `npm install`, so transitive versions remain unfrozen until a committed lockfile is added.
 - **Test evidence:** actual CI results and app startup output; responsive E2E/screenshots.
-- **Status:** planned.
+- **Status:** in_progress.
 - **Remaining issues:** browser baseline and WebGL software renderer availability to be verified in CI.
 
 ## T01-02 — Renderer-independent simulation core (Task C)
@@ -49,7 +49,7 @@ Statuses are synchronized with [`task-status.json`](task-status.json). Phase 01 
 - **Acceptance criteria:** S01–S10 replay identically for fixed deltas; controls work; mode/theme/fullscreen actions preserve simulation state; GPS-loss/deviation/arrival and warning priority/dedup are tested.
 - **Implementation notes:** pure domain modules and explicit store actions; no renderer or wall-clock logic in domain.
 - **Test evidence:** Vitest unit tests on public pure/store behavior.
-- **Status:** planned.
+- **Status:** in_progress.
 - **Remaining issues:** scenario thresholds are synthetic UX values, not driving guidance.
 
 ## T01-03 — Actual Three.js scene and distinct visual modes (Tasks D+E+F)
@@ -59,7 +59,7 @@ Statuses are synchronized with [`task-status.json`](task-status.json). Phase 01 
 - **Acceptance criteria:** real WebGLRenderer and perspective camera initialize; world objects use real 3D geometry; movement/heading/intersection/traffic respond to ticks; Driving and Navigation modes are distinct; mode switch retains domain state; cleanup and WebGL error path work.
 - **Implementation notes:** no asset/model download; reuse scene objects; not georeferenced, no MapLibre until Phase 02.
 - **Test evidence:** E2E renderer-ready and transform-change assertions; screenshots and visual inspection.
-- **Status:** planned.
+- **Status:** in_progress.
 - **Remaining issues:** no actual FPS claim without separate benchmark.
 
 ## T01-04 — Warnings, copilot demo and end-to-end quality (Tasks G+H)
@@ -69,7 +69,7 @@ Statuses are synchronized with [`task-status.json`](task-status.json). Phase 01 
 - **Acceptance criteria:** all ten scenarios and warning cases are discoverable; simulation labels are explicit; Playwright suite asserts actual scene state changes; lint/typecheck/unit/E2E/build pass; screenshots are inspected and recorded; no Phase 02 files/services are added.
 - **Implementation notes:** screenshot files are test outputs/artifacts; avoid committing transient reports unless requested.
 - **Test evidence:** current GitHub check run, Playwright report/screenshots and completed `PHASE-01-COMPLETION.md`.
-- **Status:** planned.
+- **Status:** in_progress.
 - **Remaining issues:** visual evidence depends on CI/preview environment.
 
 ## T02-01 — Map/tile source and licensing gate

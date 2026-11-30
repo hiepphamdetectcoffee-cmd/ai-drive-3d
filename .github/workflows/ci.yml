@@ -1,0 +1,48 @@
+name: Phase 01 quality gates
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Lint, typecheck, unit, browser E2E and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.1
+      - name: Install exact direct dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install Chromium and software WebGL dependencies
+        run: npx playwright install --with-deps chromium
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm run test
+      - name: Browser E2E and viewport screenshots
+        run: npm run test:e2e
+      - name: Production build
+        run: npm run build
+      - name: Upload browser reports and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase-01-browser-evidence
+          path: |
+            playwright-report/
+            test-results/
+            docs/evidence/*.png
+          if-no-files-found: warn
+          retention-days: 14

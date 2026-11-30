@@ -1,55 +1,55 @@
 # Phase 00 Review Remediation
 
 ## Outcome
-Documentation remediation is complete and Phase 01 is authorized. All six findings now have explicit implementation requirements and owned tasks. Implementation-dependent verification (actual WebGL scene, CI gates, screenshots) remains pending until Phase 01; this report does not claim those checks passed. The detailed results will be updated when T01-04 completes.
+The Phase 00 documentation changes are complete, and Phase 01 implementation now exists. All six findings have requirements and corresponding implementation or backlog work. Runtime/build/CI checks and visual inspection are still pending; this report does not claim they passed. See `docs/IMPLEMENTATION_STATUS.md` for the current evidence state.
 
 ## REVIEW-001 — Mandatory real 3D rendering
 - **Original issue:** prototype specification allowed a mock viewport, which could be satisfied by a static/CSS/SVG dashboard.
-- **Resolution:** Phase 01 spec now requires a real Three.js/WebGL renderer, perspective cameras, reusable 3D road/lane/intersection/building/light/sign/traffic geometry, original procedural MPV, lights/shadows, interpolation, resource disposal, and explicit WebGL failure. No static substitute is allowed. Architecture keeps renderer replaceable and defers geospatial MapLibre to Phase 02.
-- **Modified files:** `docs/specs/PHASE-01-PROTOTYPE.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/NEXT_TASKS.md`.
-- **Verification evidence:** requirement cross-check against REVIEW-001; implementation and WebGL E2E evidence are assigned to T01-03/T01-04.
-- **Remaining limitations:** synthetic scene is not a geographic Hanoi map; runtime WebGL verification is pending.
-- **Status:** addressed in specification; runtime verification pending Phase 01.
+- **Resolution:** the Phase 01 contract requires a real Three.js/WebGL renderer, perspective cameras, reusable road/lane/intersection/building/light/sign/traffic geometry, original procedural MPV, lights/shadows, state-driven transforms, resource disposal and an explicit WebGL failure state. A renderer-independent simulation feeds the scene; geographic MapLibre remains Phase 02.
+- **Implementation:** `src/scene/DrivingScene.tsx` creates procedural Three.js geometry, cameras, lighting and reusable traffic objects; `tests/e2e/dashboard.spec.ts` checks renderer readiness and ego transform change.
+- **Verification evidence:** implementation and E2E assertions are present but have not run yet.
+- **Remaining limitations:** synthetic coordinates are not a geographic Hanoi map; CI WebGL startup remains unverified.
+- **Status:** specification and implementation present; runtime verification pending.
 
 ## REVIEW-002 — Separate driving and navigation modes
 - **Original issue:** modes were not behaviorally distinct and could reset shared simulated state.
-- **Resolution:** spec defines Driving, Navigation and Overview presentation differences and a shared authoritative state invariant; view/theme/fullscreen actions may not reset clock, pose, speed, route progress or warnings.
-- **Modified files:** `docs/specs/PHASE-01-PROTOTYPE.md`, `docs/PRODUCT_REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, `docs/NEXT_TASKS.md`.
-- **Verification evidence:** state-preservation acceptance criteria and unit/E2E cases are specified; runtime evidence assigned to T01-02–T01-04.
-- **Remaining limitations:** implementation checks pending.
-- **Status:** addressed in specification; runtime verification pending Phase 01.
+- **Resolution:** Driving, Navigation and Overview are camera/presentation modes over one authoritative state. Mode/theme/fullscreen actions preserve simulation data.
+- **Implementation:** `src/domain/simulation.ts`, `src/domain/store.ts`, `src/scene/DrivingScene.tsx` and `src/App.tsx`; unit and E2E preservation assertions are included.
+- **Verification evidence:** tests are authored but not executed.
+- **Remaining limitations:** browser visual verification is pending.
+- **Status:** specification and implementation present; automated verification pending.
 
 ## REVIEW-003 — Automotive design system
 - **Original issue:** lacked measurable automotive visual and responsive rules.
-- **Resolution:** created the design-system spec with light/dark tokens, type, spacing, hierarchy, severity colors, touch targets, accessibility, camera behavior, animation and target viewport rules.
-- **Modified files:** `docs/specs/UI-DESIGN-SYSTEM.md`, `docs/specs/PHASE-01-PROTOTYPE.md`, `docs/NEXT_TASKS.md`.
-- **Verification evidence:** design-system sections cross-checked against the finding; Playwright screenshots and visual inspection assigned to T01-01/T01-04.
-- **Remaining limitations:** contrast and screenshot checks require a running browser.
-- **Status:** requirements resolved; visual verification pending Phase 01.
+- **Resolution:** `docs/specs/UI-DESIGN-SYSTEM.md` defines tokens, type, spacing, hierarchy, camera, accessibility and target viewports.
+- **Implementation:** `src/index.css` and `src/App.tsx` implement a scene-first layout, night/day themes, readable instruments, warnings, assistant status and separated demo controls. No external fonts or vehicle assets are loaded.
+- **Verification evidence:** Playwright captures target viewports when run; images have not yet been captured or visually reviewed.
+- **Remaining limitations:** actual contrast, clipping and scene composition review is pending.
+- **Status:** requirements and UI implementation present; screenshot review pending.
 
 ## REVIEW-004 — Deterministic scenario engine
 - **Original issue:** simulation requirements were not specific or renderer-independent.
-- **Resolution:** documented typed state domains, pure fixed-delta stepping, explicit lifecycle controls, structured events, separation from Three/React, and deterministic scenarios S01–S10.
-- **Modified files:** `docs/specs/PHASE-01-PROTOTYPE.md`, `docs/ARCHITECTURE.md`, `docs/TEST_STRATEGY.md`, `docs/NEXT_TASKS.md`.
-- **Verification evidence:** exact ten-scenario acceptance matrix and unit-test coverage are recorded; execution is assigned to T01-02.
-- **Remaining limitations:** scenario values are synthetic and do not represent safe driving advice.
-- **Status:** requirements resolved; deterministic test evidence pending Phase 01.
+- **Resolution:** pure fixed-delta simulation with typed state, explicit lifecycle, structured events and S01–S10 fixtures.
+- **Implementation:** `src/domain/types.ts`, `src/domain/simulation.ts`, `src/domain/store.ts`, and unit tests under `src/domain/`.
+- **Verification evidence:** deterministic and scenario tests are authored but not executed.
+- **Remaining limitations:** values and warnings are synthetic and not driving guidance.
+- **Status:** specification and implementation present; unit-test verification pending.
 
 ## REVIEW-005 — Traffic data audit backlog
 - **Original issue:** no dedicated source audit before real traffic implementation.
-- **Resolution:** added T03-03 before Phase 04 with Hanoi coverage, cameras/signs/speed limits, direction/segment/vehicle/time applicability, duplicates, freshness, provenance, quality and license/redistribution scope. It explicitly does not block Phase 01 and rejects assuming NavBridge data is reusable or complete.
-- **Modified files:** `docs/NEXT_TASKS.md`, `docs/task-status.json`, `docs/DATA_SOURCES.md` (existing source caveats retained).
-- **Verification evidence:** backlog dependency order places T03-03 before T04-01; no traffic data is imported into Phase 01.
+- **Resolution:** T03-03 is scheduled before Phase 04, with Hanoi coverage, directional/segment applicability, freshness, provenance, quality and licensing criteria. It does not block Phase 01 and does not assume NavBridge data is reusable or complete.
+- **Modified files:** `docs/NEXT_TASKS.md`, `docs/task-status.json`; existing caveats remain in `docs/DATA_SOURCES.md`.
+- **Verification evidence:** backlog dependency order is documented; no live traffic data is imported.
 - **Remaining limitations:** current live Hanoi coverage remains unverified by design.
-- **Status:** backlog requirement resolved; audit intentionally scheduled before Phase 04.
+- **Status:** backlog requirement resolved; audit intentionally deferred until before Phase 04.
 
 ## REVIEW-006 — Automated quality gates
 - **Original issue:** documentation listed candidate commands but no executable project gates.
-- **Resolution:** Phase 01 spec, testing strategy and T01-01/T01-04 now require strict TypeScript, dev/lint/typecheck/unit/E2E/build scripts, GitHub Actions, Playwright real-renderer/scene-state checks, console error checks and viewport screenshots.
-- **Modified files:** `docs/specs/PHASE-01-PROTOTYPE.md`, `docs/TEST_STRATEGY.md`, `docs/NEXT_TASKS.md`, `docs/DECISIONS.md`.
-- **Verification evidence:** commands and required checks are explicit; actual script execution and CI results are pending T01-01/T01-04.
-- **Remaining limitations:** no quality command is claimed to pass until fresh local/CI output exists.
-- **Status:** acceptance requirement resolved; executable gates and results pending Phase 01.
+- **Resolution:** exact npm scripts, strict TypeScript configuration, Vitest, Playwright checks and a GitHub Actions workflow are present.
+- **Implementation:** `package.json`, `tsconfig*.json`, `vite.config.ts`, `playwright.config.ts`, `tests/e2e/dashboard.spec.ts`, and `.github/workflows/ci.yml`.
+- **Verification evidence:** CI has not run. Direct package versions are pinned, but no `package-lock.json` is committed; npm currently resolves transitive versions at install time.
+- **Remaining limitations:** quality results, screenshots and full dependency reproducibility remain outstanding.
+- **Status:** executable gates are implemented; CI verification and lockfile work are pending.
 
 ## Gate decision
-Phase 00 review requirements have been translated into unambiguous Phase 01 acceptance criteria and backlog tasks. Per the user's explicit instruction, proceed automatically with Phase 01 without another approval. Phase 02 remains prohibited for this assignment.
+The Phase 00 findings now guide concrete Phase 01 implementation. Continue the explicitly authorized Phase 01 work and do not start Phase 02.

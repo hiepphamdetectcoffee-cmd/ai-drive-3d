@@ -1,19 +1,23 @@
 # Implementation Status
 
 ## Overall
-- **Phase 00:** original research baseline complete; findings REVIEW-001..006 are being remediated in `docs/reviews/PHASE-00-REMEDIATION.md`.
-- **Phase 01:** explicitly authorized by the current user request; implementation starts after the documentation remediation gate is checked.
-- **Phase 02:** not started and out of scope for this task.
-- **Repository:** public GitHub repository; inspect `git status` for current commit/push state.
+- **Phase 00:** research baseline and six-finding documentation remediation are complete; implementation-backed verification is pending Phase 01 CI and visual review.
+- **Phase 01:** implementation is in progress: React/Vite scaffold, deterministic S01–S10 simulation, Zustand store, responsive dashboard and procedural Three.js/WebGL scene are present. Automated checks have not yet been run.
+- **Phase 02:** not started and out of scope for this request.
+- **Repository:** public GitHub repository on `main`; Phase 00 remediation and Phase 01 implementation are recorded in separate commits.
 
-## Current task
-T00-02: update Phase 01 design/spec/backlog/quality gates, verify the six review findings, then proceed to T01-01 through T01-04. Current work has not yet produced an application or CI result.
+## Current tasks
+- **T00-02:** documentation remediation complete; final verification mapping awaits Phase 01 checks.
+- **T01-01–T01-04:** implementation underway; lint, typecheck, unit/E2E, production build, screenshot inspection and CI evidence are pending.
 
 ## Verification record
-- Initial repository state was inspected before editing: branch, clean working tree, `origin` remote, README, agent guide, architecture, requirements, Phase 01 spec, backlog, decisions, tests, data sources and JSON task status.
-- Existing skill guidance was reviewed earlier from actual skill files and recorded in `docs/REPOSITORY_RESEARCH.md`; no external harness scripts were run.
-- Phase 00 remediation and Phase 01 checks must be updated with exact results, CI run/commit and screenshot evidence after they are executed.
-- Do not mark app checks complete from documentation alone. If a command/check cannot run, record the exact blocker and leave the acceptance item unresolved.
+- The original repository state and Phase 00 review/spec/backlog were inspected before work.
+- Phase 01 includes pure deterministic simulation tests, Zustand public-action tests, Playwright renderer/scene-state and viewport checks, and a GitHub Actions workflow.
+- No local commands have been run in this environment. Do not mark a check as passing until the preview build or GitHub Actions provides fresh output.
+- E2E is configured to capture 1280×720, 1024×600 and 1920×1080 screenshots under `docs/evidence/`; actual capture and visual review are pending.
+- `package.json` pins direct dependencies; no committed `package-lock.json` is present, so transitive installs are not fully reproducible yet.
 
-## Current blockers
-No technical blocker is known that requires user input. Real Hanoi data, live traffic, ESP32 protocol/hardware, vehicle firmware/head unit and physical performance testing remain excluded from Phase 01.
+## Current blockers and limitations
+- CI and preview build evidence are not yet available; TypeScript/runtime issues may still be found.
+- Synthetic scene coordinates, routes, signs, warnings and assistant text are not geographic or safety data. No Hanoi map, live traffic, external API, hardware, firmware or vehicle-control work is included.
+- Physical-device performance and browser/device compatibility have not been benchmarked.
