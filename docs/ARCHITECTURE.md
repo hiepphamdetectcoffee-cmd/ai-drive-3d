@@ -1,6 +1,6 @@
 # Proposed Architecture
 
-Status: **proposal for approval; no runtime implementation exists.**
+Status: Phase 00 architecture accepted; Phase 01 implementation authorized. This document records the accepted module boundaries plus Phase 01-specific renderer/simulation decisions; no Phase 02 implementation is authorized.
 
 ## Principles
 1. Keep geographic/navigation domain behavior independent from React, MapLibre, Three.js, network providers and device SDKs.
@@ -65,7 +65,7 @@ Future adapter contract should include object ID/type, timestamp, relative posit
 
 ## Runtime and deployment evolution
 ### Phase 01
-Standalone browser app with local deterministic/mock state; no backend, secrets, hardware, paid API, live traffic, or persistent personal data. The central viewport may be a clearly labeled prototype map treatment until geographic tiles are approved.
+Standalone React/TypeScript browser app with local deterministic scenario state; no backend, secrets, hardware, paid API, live traffic, or persistent personal data. The central viewport is an actual interactive Three.js/WebGL scene built from original procedural geometry (not a static illustration): road/lane/intersection geometry, roadside buildings, traffic controls/signs, synthetic traffic and a generic procedural MPV. It uses synthetic scene coordinates and makes no claim to be a real Hanoi map. The renderer consumes a renderer-independent simulation snapshot; simulation clock, vehicle, navigation, traffic objects, warnings and camera state remain separate typed fields. Changing Driving, Navigation or Overview visualization only changes presentation/camera state and must preserve simulation time, pose, speed, route progress and warnings.
 
 ### Later service boundary (not approved/implemented)
 FastAPI can expose REST and WebSocket contracts; Valhalla and Photon can run as independent self-hosted providers. PostgreSQL/PostGIS is justified only for managed spatial datasets, telemetry persistence, or traffic queries. MQTT is optional and should be added only if an inspected device contract requires it. Container orchestration and authentication/rate limits/retention must be designed before external device access. A local container filesystem is not durable storage.
@@ -78,3 +78,12 @@ FastAPI can expose REST and WebSocket contracts; Valhalla and Photon can run as 
 
 ## Android and vehicle boundary
 Android Auto is a future native Car App Library adapter with supported templates and host-controlled surfaces, not browser projection. Head-unit OS and Toyota Veloz Cross 2026 compatibility are unconfirmed. Treat head-unit integration as separate research. No firmware flashing, ADB/root assumption, CAN/ECU access, or infotainment modification.
+
+## Phase 01 simulation and renderer boundary
+- `ScenarioEngine` is a pure deterministic domain module. Given a scenario, current typed state, and fixed simulation delta, it returns the next state and structured events; it does not read wall-clock time, React state, browser APIs or Three objects.
+- State domains are `SimulationClock`, `VehicleState`, `NavigationState`, `TrafficObject[]`, `TrafficWarning[]`, `ScenarioState`, and `CameraState`. The UI store coordinates updates but does not own simulation rules.
+- Playback lifecycle and scenario selection are explicit operations. Reset selects the chosen scenario's deterministic initial state; mode/theme/fullscreen actions alter presentation state only.
+- Three.js scene setup occurs once per renderer mount. Per-frame rendering reads the latest snapshot and updates existing transforms; it does not recreate scene geometry for each tick. Cleanup disposes geometries, materials, lights, renderer and animation loop.
+- Original procedural low-poly geometry is the default vehicle and environment asset, avoiding unresolved model licenses. The vehicle-model port remains replaceable.
+- Navigation mode and Driving mode present different camera/object emphasis over the same state. Overview is a separate camera preset. Day/night is lighting and UI presentation state.
+- Phase 01 E2E verification must assert renderer initialization and state-driven transform changes, not only canvas presence. WebGL failure is shown explicitly with a usable diagnostic, never replaced by a fake 3D drawing.

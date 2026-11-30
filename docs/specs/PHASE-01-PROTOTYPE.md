@@ -1,61 +1,100 @@
-# Phase 01 — Standalone Browser Prototype Specification
+# Phase 01 — Interactive 3D Automotive Simulation Prototype
 
-Status: **proposed; approval required before implementation.** This spec covers a visual/interaction prototype, not a production navigation service.
+Status: **authorized for implementation by the current user request.** Phase 00 architecture is preserved; review findings are captured in `docs/reviews/PHASE-00-REMEDIATION.md`.
 
-## Problem
-A driver-oriented interface needs to demonstrate how speed, next maneuver, destination, assistant state and a vehicle/map visualization fit into a clear automotive dashboard before hardware, live traffic or routing services are connected.
+## Objective
+Deliver a runnable, standalone browser prototype whose main focus is an actual interactive Three.js/WebGL driving environment with deterministic simulated state. This is not a static dashboard mockup, real Hanoi navigation, safety advice or vehicle-control system.
 
-## Solution
-Create an original standalone browser dashboard with deterministic fixture/simulator state. The central viewport is a 3D-style map treatment with a replaceable generic MPV representation. Every fixture/simulated value is clearly identified. The prototype makes no live navigation, traffic, vehicle compatibility or AI-connection claim.
-
-## In scope
-- Web app scaffold, responsive automotive dashboard, dark/light themes, navigation/3D/overview modes and fullscreen.
-- Speed, speed-limit or unknown state, next maneuver/distance, destination, remaining distance, illustrative ETA and upcoming fixture warning.
-- Assistant panel/status and a non-connected mock interaction state.
-- Deterministic simulated driving controls sufficient to reproduce the displayed state.
-- Automated UI/domain tests and repeatable screenshots.
+## Scope
+- React, strict TypeScript, Vite, Tailwind CSS, Zustand, Three.js.
+- Original procedural generic MPV and synthetic 3D environment; no proprietary vehicle assets.
+- Separate Driving Mode, Navigation Mode and Overview Mode, plus Day/Night and Fullscreen.
+- Renderer-independent deterministic scenario engine and ten reproducible scenarios.
+- Clear `SIMULATION` labeling for vehicle/route/speed/sign/traffic/warning/assistant information.
+- Runnable lint, typecheck, unit, browser E2E and production build commands; GitHub Actions CI.
+- Assistant demo UI only, with no external LLM/TTS/device connection.
 
 ## Out of scope
-Real GPS, real route search, production tiles, public tile API, real traffic/signs/speed limits, external LLM/TTS, API keys, backend/database, ESP32 or other hardware, cameras/vision, Android Auto, Toyota head-unit support, vehicle control, firmware changes, and exact Toyota model assets.
+Actual Hanoi tiles/MapLibre, route/geocode providers, real traffic/sign imports, physical GPS/ESP32/camera, firmware/CAN/ECU, backend/database, paid APIs, external LLM/TTS, computer vision, Android Auto, Toyota head-unit integration and autonomous control. These stay in later phases.
 
-## User-visible behavior
-1. Dashboard starts in a stable demo state and visibly labels simulation/mock mode.
-2. Unknown speed limit appears as `Unknown`; do not synthesize a real-world value.
-3. Maneuver, distance, destination, remaining distance, ETA and warning are fixture values and visually identified accordingly.
-4. Start/pause/resume/stop controls update the demo deterministically; replaying the same scenario produces the same states.
-5. Navigation, 3D Driving and Overview controls update camera/layout treatment; Day/Night changes contrast/theme; Fullscreen toggles with a clear exit path.
-6. The assistant panel reports disconnected/demo state and cannot fabricate route, location or traffic facts.
-7. Destination/search controls are mock-only; no network request is made.
+## Actual 3D scene requirements (REVIEW-001)
+Three.js must initialize a real WebGL renderer and perspective camera and create/update actual geometry. A canvas-only assertion is insufficient. Required scene components:
+- Original procedural generic MPV geometry inspired only by broad MPV proportions; heading, pose, wheels and shadow are visible.
+- Perspective third-person vehicle-follow camera and separate overview camera.
+- Road surface, lane markings, intersections, roadside buildings, traffic-light and traffic-sign geometry.
+- Reusable simulated vehicle/motorcycle/pedestrian objects, with visible movement/state changes.
+- Scene lighting and shadows; day/night changes scene presentation.
+- Smooth vehicle position and heading interpolation; scene updates reuse geometry and do not rebuild the scene each frame.
+- Explicit WebGL unavailable/error state; never replace the 3D viewport with a CSS/SVG/static picture.
 
-## Layout and visual requirements
-- Original premium automotive style; no Tesla/Vietmap branding, copied assets or visual imitation beyond high-level product concepts.
-- Main hierarchy: left driving facts; center map/vehicle; right destination and assistant; bottom controls.
-- Landscape viewports: 1280×720, 1024×600, 1920×1080. No clipped essential controls or text at these sizes.
-- Use large readable type, high contrast, restrained animation and generous controls; adapt to tablet/desktop browser.
-- Fullscreen should preserve an obvious way to exit and all essential information.
+Coordinates and roads are synthetic, not mapped to Hanoi. Actual geographic geometry and MapLibre are Phase 02.
 
-## Architecture constraints
-- Domain/demo state does not import React, MapLibre, Three.js or browser APIs.
-- Replaceable vehicle model interface; generic original placeholder only.
-- Prototype may use a non-geographic visual treatment if necessary; it must not be described as actual geographic navigation. Real map data is Phase 02.
-- No API keys, paid services, remote telemetry, persistent sensitive data or firmware modifications.
+## Distinct modes and shared-state invariant (REVIEW-002)
+- **Driving Mode:** prominent ego vehicle in a perspective road view with lane markings, nearby traffic, motorcycles, pedestrians, traffic lights/signs, follow-camera, speed and simulated warnings.
+- **Navigation Mode:** synthetic 3D city framing, highlighted route, vehicle position, upcoming maneuver, remaining distance, destination, illustrative ETA and warning markers.
+- **Overview Mode:** elevated/top-down oblique framing of route and destination.
+- **Day/Night:** coordinate UI and scene lighting.
+- **Fullscreen:** expand viewport with clear exit.
+- Both primary modes consume the same authoritative simulation/navigation store. Changing mode, theme or fullscreen must preserve simulation time, vehicle position/heading/speed, route progress and active warnings.
 
-## Acceptance criteria
-- [ ] Clean browser load with no server/API/hardware dependency.
-- [ ] All required dashboard information is visible; unknown and mock provenance are explicit.
-- [ ] Simulation controls produce deterministic, testable state changes.
-- [ ] All six modes listed in product requirements are reachable and their state is visible.
-- [ ] Responsive checks and screenshots exist at each target landscape viewport.
-- [ ] Day/night contrast and keyboard/touch interaction are manually checked.
-- [ ] Automated tests cover dashboard rendering, controls, theme/modes and mock warning status.
-- [ ] Lint, strict typecheck and production build pass using actual scripts; failures are recorded.
-- [ ] No paid API, hardware/firmware changes, unlicensed assets, real traffic claims, or public OSM tile production reliance.
+## Renderer-independent state and scenario engine (REVIEW-004)
+Typed state contains:
+- `SimulationClock`: elapsed seconds, running/paused status, playback rate.
+- `VehicleState`: position, heading, speed, optional synthetic speed limit and signal state.
+- `NavigationState`: status, route progress, next maneuver, destination, remaining distance, illustrative ETA.
+- `TrafficObject[]`: stable id/type/position/heading/velocity/provenance.
+- `TrafficWarning[]`: stable id/type/severity/message/start time/deduplication key/provenance.
+- `ScenarioState`: scenario ID/title/status and deterministic elapsed time.
+- `CameraState`: visualization mode, theme and camera preset.
 
-## Dependencies and unresolved choices
-- User approval of this spec and architecture.
-- Dependency versions/browser baseline selected from current official compatibility docs at implementation time.
-- Whether the map viewport uses a purpose-built mock or a locally supplied approved fixture; do not fetch external tiles until their terms/hosting are reviewed.
-- Source and license for any non-code visual asset; default is original CSS/SVG/simple geometry and no third-party vehicle model.
+The simulation engine is a pure deterministic reducer/stepper supplied fixed time deltas; it owns no React/Three/browser object. Renderer reads state snapshots and updates reusable scene objects. Start, Pause, Resume, Reset, Scenario Select and Playback Rate are explicit actions. Mode switching may update camera/view state only.
 
-## Verification plan
-Use domain/component tests for deterministic state, Playwright for controls and responsive rendering, and screenshots at the three specified viewports. Capture browser/version and viewport dimensions. Do not claim geographic map, traffic, AI, vehicle fit or performance capabilities from this prototype.
+### Required reproducible scenarios
+| ID | Scenario | Required state/event behavior |
+|---|---|---|
+| S01 | Straight-road driving | Stable heading, smooth forward movement and lane geometry |
+| S02 | Turning at an intersection | Turn event, heading interpolation and route/maneuver progress |
+| S03 | Slowing vehicle ahead | Lead vehicle slows; ego speed follows deterministic response |
+| S04 | Motorcycle moving alongside | Motorcycle object moves alongside ego without scene recreation |
+| S05 | Red traffic light | Red-light object/event and deterministic slowing/stopping |
+| S06 | Upcoming speed-limit sign | Sign becomes visible and synthetic limit transition is emitted |
+| S07 | Simulated overspeed | Speed exceeds synthetic limit and deduplicated warning appears |
+| S08 | GPS signal loss | Signal state becomes lost, warning emitted, stale pose not presented as fresh GPS |
+| S09 | Route deviation | Off-route state/warning and deterministic route progress behavior |
+| S10 | Arrival at destination | Arrival event/state and destination completion |
+
+Each scenario emits structured state/events and replays identically with fixed deltas. Scenario switching resets to its initial state; visualization mode switching does not.
+
+## Dashboard and design system (REVIEW-003)
+Follow `docs/specs/UI-DESIGN-SYSTEM.md`. Scene is the primary visual focus. Show speed, synthetic speed limit/Unknown, top warning, maneuver/distance, destination/remaining distance/illustrative ETA, assistant disconnected/demo status and simulation status. Controls: Driving, Navigation, Overview, Day/Night, Fullscreen, scenario selector, playback controls and settings. Primary automotive controls and readouts stay visually distinct from secondary demo controls. Avoid an administration-dashboard layout.
+
+## Traffic warning simulation
+Provide illustrative simulated warnings for speed-limit transition, overspeed, red light, upcoming sign, GPS signal loss and route deviation. Include severity/priority and deduplication. Every warning remains visibly simulated; never imply verified road-safety data.
+
+## AI Copilot demo
+Show minimal assistant status, disconnected/demo label, command examples, a voice placeholder and simulated event preview. No real model, TTS, microphone capture, ESP32 or firmware change. Assistant messages cannot authoritatively invent navigation/traffic facts.
+
+## Quality gates (REVIEW-006)
+- Strict TypeScript; executable npm scripts: `dev`, `lint`, `typecheck`, `test`, `test:e2e`, `build`.
+- GitHub Actions installs dependencies and runs lint, typecheck, unit tests, Chromium E2E, and production build.
+- Unit tests cover simulation lifecycle/rate, deterministic scenarios, position/heading, navigation transitions, warning priority/deduplication, GPS loss/deviation/arrival and state preservation.
+- Playwright verifies app startup, dashboard controls, real renderer initialization, scene transform changes during playback, scenario selection, all modes, theme, fullscreen where supported, warning display and responsive layout. It must check app/console errors, not only canvas existence.
+- Capture screenshots at 1280×720, 1024×600 and 1920×1080 and inspect them for clipping, readability, model/camera visibility, hierarchy and excessive decoration.
+- Do not claim FPS results unless measured on a named device/browser. CI software-WebGL is a functional rendering check, not a desktop performance benchmark.
+
+## Acceptance / definition of done
+- [ ] App starts locally without hardware, external services, paid APIs or backend.
+- [ ] Real Three.js/WebGL scene initializes and contains actual procedural 3D geometry; no flat illustration substitute.
+- [ ] Ego vehicle moves and turns smoothly; camera follow and overview work.
+- [ ] Driving and Navigation modes are behaviorally distinct and consume the same state.
+- [ ] Switching mode/theme/fullscreen preserves all required simulation state.
+- [ ] All ten scenarios exist and are deterministic with structured events.
+- [ ] Speed, maneuver, destination, route progress and simulated warning information are visible and correctly labeled.
+- [ ] Day/night, fullscreen and scenario/playback controls work.
+- [ ] Responsive content fits 1280×720, 1024×600 and 1920×1080; screenshots are captured and visually inspected.
+- [ ] Lint, typecheck, unit tests, Playwright E2E and production build pass in CI; evidence is recorded.
+- [ ] WebGL failure is graceful, no console errors, dependencies/scripts/startup are documented.
+- [ ] Known limitations are documented; Phase 02 has not started.
+
+## Remaining limits
+This prototype uses synthetic road/city geometry and simulated vehicle, signs, traffic, GPS, route and assistant state. It is not georeferenced, not a live navigation product and not validated for real-world road use. Performance targets remain unverified unless separately benchmarked.

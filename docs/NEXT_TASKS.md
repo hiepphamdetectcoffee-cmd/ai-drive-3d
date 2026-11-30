@@ -1,133 +1,173 @@
 # Prioritized Task Backlog
 
-Statuses are synchronized with [`task-status.json`](task-status.json). Every task below has acceptance criteria and evidence fields; no implementation task is authorized until the architecture/prototype approval gate is cleared.
+Statuses are synchronized with [`task-status.json`](task-status.json). Phase 01 is authorized; Phase 02 remains out of scope. Each item carries objective, scope, dependencies, acceptance criteria, implementation notes, test evidence, status and remaining issues.
 
-## T00-01 — Research and architecture package
-- **Objective:** create a source-backed Phase 00 decision package and clear Phase 01 gate.
-- **Scope:** project/harness, requirements, architecture, repository/data research, known risks, test strategy, Phase 01 spec and ordered tasks.
+## T00-01 — Phase 00 research and architecture baseline
+- **Objective:** establish source-backed requirements, architecture and roadmap.
+- **Scope:** initial Phase 00 documentation/repository research.
 - **Dependencies:** none.
-- **Acceptance criteria:** all required Phase 00 documents exist; all 11 technical repositories and 4 engineering-method repositories are covered; each uninspected source and unresolved legal/data claim is labeled; Phase 01 criteria distinguish mock/simulated from real; no app/firmware/data/dependencies are added.
-- **Implementation notes:** new dedicated project created because workspace had no matching project; no external repos cloned and no scripts run.
-- **Test evidence:** manual cross-check recorded in `IMPLEMENTATION_STATUS.md`; no software tests exist in documentation-only repository.
-- **Status:** complete (documentation only).
-- **Remaining issues:** primary-source OSM/Mapillary licensing checks and runtime compatibility remain open.
+- **Acceptance criteria:** required project documents and proposed Phase 01 spec exist; unknowns are explicit.
+- **Implementation notes:** baseline already committed; do not recreate it.
+- **Test evidence:** documented manual cross-check and research citations.
+- **Status:** complete.
+- **Remaining issues:** review findings are tracked by T00-02; primary source gaps remain listed separately.
 
-## T01-00 — Architecture and prototype approval
-- **Objective:** obtain explicit approval of proposed boundaries and Phase 01 acceptance spec.
-- **Scope:** review ADRs 001–008 and `specs/PHASE-01-PROTOTYPE.md`; resolve any changed scope.
+## T00-02 — Phase 00 review remediation
+- **Objective:** resolve REVIEW-001 through REVIEW-006 in specs/backlog/decisions/design and provide evidence report.
+- **Scope:** actual 3D requirement, distinct modes/state invariant, UI design system, deterministic ten-scenario engine contract, pre-Phase-04 traffic audit task, runnable quality gates/CI requirement.
 - **Dependencies:** T00-01.
-- **Acceptance criteria:** user explicitly approves Phase 01 or records required revisions; no undocumented high-impact choice remains.
-- **Implementation notes:** do not create app files or add dependencies before approval.
-- **Test evidence:** approval/revision recorded in project status.
-- **Status:** blocked pending user approval.
-- **Remaining issues:** map viewport fidelity and prototype interaction details are proposals.
+- **Acceptance criteria:** `docs/reviews/PHASE-00-REMEDIATION.md` maps every finding to changed docs/code/check evidence and limitations; no finding falsely marked verified before CI evidence exists.
+- **Implementation notes:** update existing T01 task IDs where possible; preserve architecture; remediation is staged before app implementation.
+- **Test evidence:** Phase 00 gate cross-check plus later CI evidence for REVIEW-006.
+- **Status:** in_progress.
+- **Remaining issues:** implementation and CI verification are being completed in Phase 01.
 
-## T01-01 — Standalone dashboard shell
-- **Objective:** make the approved desktop/tablet dashboard render with original visual hierarchy.
-- **Scope:** React/TypeScript/Vite shell, responsive layout, dark/light themes, mode/fullscreen controls, mock assistant and destination panels.
-- **Dependencies:** T01-00.
-- **Acceptance criteria:** page loads without API/hardware; controls change visible state; mock/source labeling is clear; target viewports render without clipping; no competitor branding/assets.
-- **Implementation notes:** select/pin compatible dependencies and ensure root entry point before code; use declared repository scripts.
-- **Test evidence:** component tests, build/typecheck/lint, Playwright smoke, screenshots at 1280×720, 1024×600, 1920×1080.
+## T01-00 — Phase 01 authorization and scope lock
+- **Objective:** record permission and boundaries for Phase 01.
+- **Scope:** apply the user's explicit current authorization; no second approval request.
+- **Dependencies:** T00-02 documentation gate.
+- **Acceptance criteria:** Phase 01 proceeds; Phase 02 and vehicle/hardware integrations remain excluded.
+- **Implementation notes:** user explicitly asked to remediate and automatically continue.
+- **Test evidence:** current user request and scoped spec.
+- **Status:** complete.
+- **Remaining issues:** none for Phase 01 authorization.
+
+## T01-01 — Frontend scaffold and automotive UI foundation (Tasks A+B)
+- **Objective:** produce a runnable, responsive branded automotive dashboard and executable quality commands.
+- **Scope:** Vite/React/strict TypeScript, Tailwind, Zustand, lint, unit/E2E test tooling, build, GitHub Actions, dashboard shell, design tokens, day/night, primary navigation info, fullscreen, assistant demo panel.
+- **Dependencies:** T00-02, T01-00.
+- **Acceptance criteria:** commands `dev`, `lint`, `typecheck`, `test`, `test:e2e`, `build` exist; CI invokes all required gates; layout follows `UI-DESIGN-SYSTEM.md`; no paid services or backend.
+- **Implementation notes:** exact package pins and lockfile are part of the scaffold; no remote fonts/assets.
+- **Test evidence:** actual CI results and app startup output; responsive E2E/screenshots.
 - **Status:** planned.
-- **Remaining issues:** exact UI component/API details are implementation decisions within approved spec.
+- **Remaining issues:** browser baseline and WebGL software renderer availability to be verified in CI.
 
-## T01-02 — Prototype driving state and map viewport
-- **Objective:** demonstrate a replaceable vehicle representation, simulated speed/maneuver/destination and 3D-style map viewport.
-- **Scope:** deterministic fixture/state, vehicle placeholder, map/viewport visuals and interactions; no live geographic service required by this prototype slice.
+## T01-02 — Renderer-independent simulation core (Task C)
+- **Objective:** implement typed state, deterministic engine and all ten scenario fixtures.
+- **Scope:** clock, vehicle, navigation, traffic objects/warnings, scenario, camera/view state; lifecycle and playback rate; deterministic tick/events.
 - **Dependencies:** T01-01.
-- **Acceptance criteria:** fixture is reproducible; all synthetic values are labeled; speed limit can be unknown; map mode/day-night/overview behavior is testable; no claims of live route/traffic.
-- **Implementation notes:** keep driving state separate from rendering; generic original MPV placeholder, no unlicensed model.
-- **Test evidence:** unit and E2E behavior tests plus same viewport screenshots.
+- **Acceptance criteria:** S01–S10 replay identically for fixed deltas; controls work; mode/theme/fullscreen actions preserve simulation state; GPS-loss/deviation/arrival and warning priority/dedup are tested.
+- **Implementation notes:** pure domain modules and explicit store actions; no renderer or wall-clock logic in domain.
+- **Test evidence:** Vitest unit tests on public pure/store behavior.
 - **Status:** planned.
-- **Remaining issues:** later Phase 02 replaces the mock map with verified geographic tiles.
+- **Remaining issues:** scenario thresholds are synthetic UX values, not driving guidance.
+
+## T01-03 — Actual Three.js scene and distinct visual modes (Tasks D+E+F)
+- **Objective:** render original synthetic 3D driving/city environments sourced from simulation snapshots.
+- **Scope:** procedural MPV, roads/lanes/intersections/buildings/lights/signs/surrounding traffic, perspective follow and overview cameras, lighting/shadows, route line and navigation-mode framing.
+- **Dependencies:** T01-02.
+- **Acceptance criteria:** real WebGLRenderer and perspective camera initialize; world objects use real 3D geometry; movement/heading/intersection/traffic respond to ticks; Driving and Navigation modes are distinct; mode switch retains domain state; cleanup and WebGL error path work.
+- **Implementation notes:** no asset/model download; reuse scene objects; not georeferenced, no MapLibre until Phase 02.
+- **Test evidence:** E2E renderer-ready and transform-change assertions; screenshots and visual inspection.
+- **Status:** planned.
+- **Remaining issues:** no actual FPS claim without separate benchmark.
+
+## T01-04 — Warnings, copilot demo and end-to-end quality (Tasks G+H)
+- **Objective:** verify user-visible simulated events and ship evidence-backed Phase 01.
+- **Scope:** warning priority/dedup, assistant demo event preview, browser console checks, target viewport tests/screenshots, docs and completion report.
+- **Dependencies:** T01-01, T01-02, T01-03.
+- **Acceptance criteria:** all ten scenarios and warning cases are discoverable; simulation labels are explicit; Playwright suite asserts actual scene state changes; lint/typecheck/unit/E2E/build pass; screenshots are inspected and recorded; no Phase 02 files/services are added.
+- **Implementation notes:** screenshot files are test outputs/artifacts; avoid committing transient reports unless requested.
+- **Test evidence:** current GitHub check run, Playwright report/screenshots and completed `PHASE-01-COMPLETION.md`.
+- **Status:** planned.
+- **Remaining issues:** visual evidence depends on CI/preview environment.
 
 ## T02-01 — Map/tile source and licensing gate
 - **Objective:** select approved geographic data, vector tile archive/style and attribution for Hanoi.
 - **Scope:** primary-source license review, source freshness/build process, self-host/range/CORS requirements and browser compatibility.
-- **Dependencies:** T01-00; can research in parallel with prototype after approval.
-- **Acceptance criteria:** chosen data/style licenses and notices documented; authoritative ODbL obligations verified for the exact dataset/build (OSMF raster Tile Usage Policy already reviewed); no production reliance on unrestricted public tile servers; reproducible local/controlled tile fixture defined.
-- **Implementation notes:** PMTiles is a format candidate only; validate content separately.
-- **Test evidence:** attribution/source manifest review and a controlled tile-load test plan.
-- **Status:** planned.
-- **Remaining issues:** exact ODbL obligations for the selected build and Mapillary use terms remain open; Protomaps default layer/license summary is documented but actual build inputs still need review.
+- **Dependencies:** T01-04; no work in this task during current request.
+- **Acceptance criteria:** chosen data/style licenses and notices documented; authoritative ODbL obligations verified for exact dataset/build; no reliance on unrestricted public tile servers.
+- **Implementation notes:** PMTiles is a format candidate only; validate each content source separately.
+- **Test evidence:** attribution/source manifest review and controlled tile-load checks.
+- **Status:** not_started.
+- **Remaining issues:** exact archive inputs and Mapillary terms open.
 
-## T02-02 — Geographic map and renderer lifecycle
-- **Objective:** render real WGS84 map data, building extrusion where available, and replaceable 3D vehicle overlay.
+## T02-02 — Geographic MapLibre map and renderer lifecycle
+- **Objective:** render real WGS84 map data and replaceable 3D vehicle overlay.
 - **Scope:** MapLibre adapter, approved tiles, Three custom-layer integration, camera modes, route line, context/resource cleanup.
-- **Dependencies:** T02-01, T01-02.
-- **Acceptance criteria:** actual geographic base map is used; data attribution visible; no fictitious building-height claims; camera/heading behavior is deterministic; context loss/disposal handled; map updates do not reconstruct the full scene.
-- **Implementation notes:** check WebGL2/browser support and preserve domain-renderer boundary.
-- **Test evidence:** controlled map integration tests, lifecycle checks and measured viewport performance with device/environment recorded.
-- **Status:** planned.
-- **Remaining issues:** mobile GPU/performance envelope unmeasured.
+- **Dependencies:** T02-01, T01-03.
+- **Acceptance criteria:** actual geographic base map with attribution, true source building heights where present, context loss/disposal handled, no scene rebuild per GPS update.
+- **Implementation notes:** Phase 02 only.
+- **Test evidence:** controlled map integration tests and measured performance environment.
+- **Status:** not_started.
+- **Remaining issues:** map source/hosting and mobile GPU envelope.
 
-## T02-03 — Hanoi GPS simulation and telemetry contract
-- **Objective:** implement validated deterministic telemetry playback and stale/lost states.
-- **Scope:** versioned schema, timestamp/range validation, source identity, smoothing/interpolation, simulator controls, reproducible route fixture and loss/deviation scenarios.
-- **Dependencies:** T01-00; map contract from T02-02 for visualization.
-- **Acceptance criteria:** invalid, duplicate, stale and out-of-order inputs are handled per documented policy; signal loss is visible; simulation can be replayed deterministically; rendering cadence is separate from ingest.
-- **Implementation notes:** start with pure domain contracts; no ESP32 dependency.
-- **Test evidence:** unit/property tests for validation, geographic math, heading, interpolation, simulator lifecycle and deterministic fixtures.
-- **Status:** planned.
-- **Remaining issues:** route fixture provenance and GPS thresholds require source/test design.
+## T02-03 — Geographic GPS simulator and telemetry contract
+- **Objective:** add WGS84 route playback and real telemetry-quality behavior beyond Phase 01's synthetic visual scenarios.
+- **Scope:** versioned schema, source/timestamps/accuracy, position/heading smoothing, route playback, signal loss/deviation and interpolation.
+- **Dependencies:** T02-02.
+- **Acceptance criteria:** invalid/stale/duplicate/out-of-order cases are handled by documented policy; simulation deterministic; ingest is separate from rendering.
+- **Implementation notes:** keep Phase 01 scenario fixtures distinct from GPS/geographic telemetry.
+- **Test evidence:** unit tests for schema, geo calculations, smoothing and playback.
+- **Status:** not_started.
+- **Remaining issues:** GPS thresholds and route fixture provenance.
 
 ## T03-01 — Routing and geocoding provider evaluation
-- **Objective:** prove deterministic Hanoi destination search and route/maneuver behavior with replaceable providers.
-- **Scope:** evaluate Photon/Valhalla self-host cost, data, Vietnamese quality, vehicle costing, route alternatives and provider contracts.
+- **Objective:** evaluate deterministic Valhalla/Photon use for Hanoi.
+- **Scope:** self-host cost, Vietnamese quality, vehicle restrictions and provider contracts.
 - **Dependencies:** T02-01, T02-03.
-- **Acceptance criteria:** test corpus and chosen provider documented; route results/maneuvers are deterministic and source-backed; provider failure is explicit; no public demo SLA assumed.
-- **Implementation notes:** exact request/API fields must come from inspected official docs, not invented here.
-- **Test evidence:** contract/integration tests against controlled data/executable service.
-- **Status:** planned.
-- **Remaining issues:** Hanoi route and Vietnamese geocoding quality not established.
+- **Acceptance criteria:** test corpus/provider decision recorded; provider failures explicit; no public demo SLA.
+- **Implementation notes:** use actual official APIs only after docs inspected.
+- **Test evidence:** contract/integration tests with controlled data.
+- **Status:** not_started.
+- **Remaining issues:** Hanoi quality is unknown.
 
 ## T03-02 — Navigation state and route progress
-- **Objective:** implement deterministic navigation transitions and progress.
-- **Scope:** IDLE/SEARCHING/ROUTE_PREVIEW/NAVIGATING/OFF_ROUTE/REROUTING/GPS_LOST/ARRIVED/ERROR; maneuver, remaining distance, reroute/arrival thresholds.
+- **Objective:** implement deterministic navigation transitions/progress.
+- **Scope:** route preview, navigation, off-route, reroute, GPS loss, arrival and error behavior.
 - **Dependencies:** T03-01, T02-03.
-- **Acceptance criteria:** legal transitions are enforced; provider outputs source instructions; off-route/arrival outcomes pass fixed scenarios; AI never supplies route facts.
-- **Implementation notes:** pure module without React/map imports.
-- **Test evidence:** transition, distance/progress, off-route, reroute and arrival unit/integration tests.
-- **Status:** planned.
-- **Remaining issues:** threshold values require documented product/source decision.
+- **Acceptance criteria:** legal transitions; sourced maneuvers; deterministic route progress/off-route/arrival tests.
+- **Implementation notes:** pure domain module; no LLM-authored route facts.
+- **Test evidence:** unit and provider integration tests.
+- **Status:** not_started.
+- **Remaining issues:** production thresholds need decision.
 
-## T04-01 — Traffic source and warning-engine gate
-- **Objective:** validate lawful, fresh Hanoi restriction/traffic source and implement route-aware warnings only if adequate.
-- **Scope:** source provenance/license/coverage review; normalized restriction; route/segment/direction/time/vehicle/accuracy/confidence/freshness filtering; dedup/cooldown.
-- **Dependencies:** T02-01, T03-02.
-- **Acceptance criteria:** source and completeness limits are stated; unknown values remain unknown; opposite direction, parallel roads, bridges/tunnels and time windows are tested; false alerts cannot arise from radius-only checks.
-- **Implementation notes:** if no source qualifies, preserve the feature as unavailable/simulated; do not substitute undocumented data.
+## T03-03 — Hanoi traffic-data audit (before Phase 04)
+- **Objective:** assess source coverage, quality, freshness, provenance and legal reuse before implementing real traffic intelligence.
+- **Scope:** OpenStreetMap, NavBridge, Mapillary and other legally reusable public datasets; Hanoi sign/camera/speed-limit coverage; directional and vehicle-specific restrictions; road-segment association; time rules; duplicates; freshness; confidence; source lineage; license/redistribution.
+- **Dependencies:** T00-02. This research task is explicitly independent of and does not block Phase 01.
+- **Acceptance criteria:** source-by-source coverage and gaps, sample audit methodology, source license/redistribution decision, freshness/update plan, provenance model and recommendation recorded; NavBridge data is not assumed reusable/complete; no unverified traffic data imported.
+- **Implementation notes:** preserve unknown coverage and unknown speed limits; do not scrape prohibited services.
+- **Test evidence:** documented source audit with URLs/revisions/terms and deterministic sample validation plan.
+- **Status:** planned_before_phase_04.
+- **Remaining issues:** current live Hanoi feed remains unverified.
+
+## T04-01 — Traffic warning engine (only after data audit)
+- **Objective:** implement route-aware warnings only for lawful, adequate data.
+- **Scope:** normalized restrictions, route/segment/direction/time/vehicle/accuracy/confidence/freshness filtering, dedup/cooldown.
+- **Dependencies:** T03-03, T03-02.
+- **Acceptance criteria:** opposite direction/parallel roads/bridges/tunnels/time windows covered; radius-only alerts impossible; unknown values remain unknown.
+- **Implementation notes:** no Phase 01 real traffic import.
 - **Test evidence:** deterministic warning fixtures and false-positive matrix.
-- **Status:** blocked on data-source clearance.
-- **Remaining issues:** no verified live Hanoi feed.
+- **Status:** not_started.
+- **Remaining issues:** blocked if no source qualifies.
 
 ## T05-01 — ESP32/Xiaozhi adapter research and mock
-- **Objective:** create a documented, replaceable adapter from an inspected protocol without firmware changes.
-- **Scope:** inspect actual target firmware/revision and Xiaozhi WebSocket/MQTT/MCP docs; document identity, auth, heartbeat, schema, reconnect and privacy; create mock adapter.
-- **Dependencies:** approved shared contracts; T02-03 and T03-02 as applicable.
-- **Acceptance criteria:** protocol evidence cited; no guessed message format; mock reconnection/error tests pass; no firmware modifications; explicit user approval before device connection.
-- **Implementation notes:** do not assume A2DP; default vendor cloud and voice data need privacy review.
-- **Test evidence:** mock contract, validation, duplicate/reconnect/heartbeat tests.
-- **Status:** planned.
-- **Remaining issues:** device firmware unavailable in this workspace.
+- **Objective:** document and mock a verified protocol without changing firmware.
+- **Scope:** inspect exact device firmware/protocol, identity/auth/heartbeat/schema/reconnect/privacy.
+- **Dependencies:** shared contracts from later phases and explicit scope approval.
+- **Acceptance criteria:** no guessed message format; mock reconnection/error tests; no firmware changes.
+- **Implementation notes:** do not assume A2DP or cloud consent.
+- **Test evidence:** protocol citations and mock contract tests.
+- **Status:** not_started.
+- **Remaining issues:** device firmware not in repository.
 
-## T06-01 — Perception adapter feasibility and licensing
-- **Objective:** decide whether a legally compatible perception stack merits a separate non-safety-critical prototype.
-- **Scope:** licenses for source/models/data, recorded/synthetic fixtures, camera calibration and relative-position limitations.
-- **Dependencies:** T01-00; traffic/map contracts stable enough for visualization.
-- **Acceptance criteria:** license decision and benchmark environment recorded; generic perception contract remains replaceable; simulated vs detected clearly distinguished; no vehicle control.
-- **Implementation notes:** Ultralytics AGPL/Enterprise and model terms require explicit review.
-- **Test evidence:** recorded-fixture contract tests and performance measurements if approved.
-- **Status:** blocked on legal/technical research and approval.
-- **Remaining issues:** model/weights/runtime compatibility unknown.
+## T06-01 — Perception feasibility and licensing
+- **Objective:** assess a compatible non-safety-critical perception prototype.
+- **Scope:** source/model/data licenses, recorded fixtures, calibration and distance limits.
+- **Dependencies:** later map/navigation contracts and explicit approval.
+- **Acceptance criteria:** licenses resolved; synthetic/recorded/detected provenance clear; no vehicle control.
+- **Implementation notes:** Ultralytics AGPL/Enterprise gate remains.
+- **Test evidence:** recorded fixture tests and measured environment.
+- **Status:** not_started.
+- **Remaining issues:** model and runtime terms unknown.
 
 ## T07-01 — Android for Cars / Toyota head-unit feasibility
-- **Objective:** investigate a separate native adapter and actual target-hardware capabilities.
-- **Scope:** current official Android for Cars APIs/quality requirements, native map rendering option, app distribution/permissions, Toyota head-unit facts.
-- **Dependencies:** stable domain/navigation contracts; explicit scope approval.
-- **Acceptance criteria:** native vs browser boundary documented; supported APIs and permissions verified; head-unit facts sourced; no firmware flash/ADB/root assumption.
-- **Implementation notes:** Android Auto is not arbitrary browser projection.
-- **Test evidence:** official documentation checklist and compatible emulator/device plan.
-- **Status:** planned.
+- **Objective:** research a separate compliant native adapter and actual head-unit capability.
+- **Scope:** current official APIs, quality rules, native map rendering, permissions, distribution and verified Toyota facts.
+- **Dependencies:** stable domain contract and explicit later approval.
+- **Acceptance criteria:** supported surfaces/permissions sourced; no browser projection assumption; no firmware flash/root assumption.
+- **Implementation notes:** separate project decision, not Phase 01.
+- **Test evidence:** official documentation checklist and emulator/device plan.
+- **Status:** not_started.
 - **Remaining issues:** head-unit OS/capability unknown.

@@ -1,6 +1,6 @@
 # Decisions and Proposals
 
-This file records rationale and status. Entries marked **PROPOSED** require approval before implementation; no architectural change below is irreversible at this stage.
+This file records rationale and status. The Phase 00 architecture is accepted. New Phase 01 decisions are marked accepted under the user's current authorization; later-phase decisions remain proposals.
 
 ## ADR-001 — Browser-first prototype, no backend in Phase 01
 **Status:** PROPOSED.  
@@ -52,3 +52,23 @@ This file records rationale and status. Entries marked **PROPOSED** require appr
 **Decision:** Use spec approval, vertical tasks, test-first behavior seams, root-cause debugging and fresh evidence gates; do not install or execute external harness scripts.
 **Reason:** Aligns the inspected skill guidance with this app's limited execution environment and avoids unnecessary dependencies/supply-chain risk.
 **Trade-off:** This repository documents the practices rather than integrating automatic agent plugins; maintainers must follow the guide.
+
+
+
+## ADR-009 — Phase 01 requires an actual Three.js/WebGL scene and shared deterministic simulation
+**Status:** ACCEPTED BY USER REQUEST (Phase 00 remediation).  
+**Decision:** Phase 01 renders original procedural 3D geometry in Three.js/WebGL; it is not a static dashboard illustration. A renderer-independent scenario engine owns deterministic vehicle/navigation/traffic/warning state. Driving and Navigation are different visualizations over that same state.  
+**Reason:** Resolves review findings REVIEW-001, REVIEW-002 and REVIEW-004 while preserving the approved domain/rendering boundary and avoiding unlicensed assets.  
+**Trade-off:** Synthetic coordinates/geometry are not a real Hanoi map; MapLibre and actual OSM geometry remain Phase 02. Browser/GPU support must be tested; graceful WebGL failure is required.
+
+## ADR-010 — Phase 01 uses an original procedural vehicle/environment
+**Status:** ACCEPTED BY USER REQUEST.  
+**Decision:** Build the generic MPV and scene from original Three.js geometry; do not bundle third-party/Tesla/Toyota assets.  
+**Reason:** No exact Veloz model license was verified; geometry is immediately replaceable and avoids asset licensing dependency.  
+**Trade-off:** It is a stylized generic MPV, not an exact Veloz replica.
+
+## ADR-011 — Phase 01 includes runnable quality gates and viewport evidence
+**Status:** ACCEPTED BY USER REQUEST.  
+**Decision:** Define npm scripts for dev/lint/typecheck/unit/E2E/build and a GitHub Actions workflow; Playwright exercises renderer behavior and captures the three required target viewports.  
+**Reason:** Turns review finding REVIEW-006 into executable project checks and evidence.  
+**Trade-off:** Headless WebGL availability can vary; CI must run Chromium with a software WebGL path and assert scene readiness.

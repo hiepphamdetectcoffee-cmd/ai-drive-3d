@@ -1,27 +1,19 @@
 # Implementation Status
 
-Last updated: Phase 00 documentation delivery.
-
 ## Overall
-- **Current phase:** 00 — research and architecture.
-- **Project status:** documentation-only baseline; no application scaffold, package manifest, map data, API, test suite, firmware, CI or deployment exists.
-- **Approval gate:** Phase 01 UI/UX prototype has not started. The user must approve the proposed architecture/spec before implementation.
-- **Runnable status:** not runnable. Run/publish is not expected to work until a later approved phase adds an app entry point.
+- **Phase 00:** original research baseline complete; findings REVIEW-001..006 are being remediated in `docs/reviews/PHASE-00-REMEDIATION.md`.
+- **Phase 01:** explicitly authorized by the current user request; implementation starts after the documentation remediation gate is checked.
+- **Phase 02:** not started and out of scope for this task.
+- **Repository:** public GitHub repository; inspect `git status` for current commit/push state.
 
-## Completed in this delivery
-- Workspace checked: no existing AI Drive 3D project; a new dedicated repository was created because the available projects were unrelated.
-- Web-first project metadata tagged; no application files or dependencies added.
-- Engineering methodology repositories inspected through their README/actual skill files; practices summarized in `docs/REPOSITORY_RESEARCH.md`. No external scripts were installed or executed.
-- Requested technical repository pages/README/module listings inspected; gaps and unverified details are explicitly listed in `docs/REPOSITORY_RESEARCH.md` and `docs/KNOWN_ISSUES.md`.
-- Proposed architecture, requirements, data boundaries, risks, test strategy, Phase 01 acceptance spec and ordered backlog documented.
+## Current task
+T00-02: update Phase 01 design/spec/backlog/quality gates, verify the six review findings, then proceed to T01-01 through T01-04. Current work has not yet produced an application or CI result.
 
-## Verification evidence
-- Manual documentation cross-check: required harness documents are present; repository list includes all 11 requested technical repositories and 4 engineering-method repositories; task records include the required fields; Phase 01 criteria separate mock content from future real map/traffic integration.
-- No build, lint, typecheck, unit, integration, E2E, performance or screenshot checks were run: there is no application, manifest, test runner or runnable command in this repository. This is not a test pass.
-- Primary-source checks still outstanding for detailed ODbL obligations on the exact selected archive, Mapillary use/redistribution, exact tile build inputs, and current dependency compatibility. OSMF raster tile usage policy and Protomaps basemaps README/data-license summary were reviewed; see `docs/DATA_SOURCES.md`.
+## Verification record
+- Initial repository state was inspected before editing: branch, clean working tree, `origin` remote, README, agent guide, architecture, requirements, Phase 01 spec, backlog, decisions, tests, data sources and JSON task status.
+- Existing skill guidance was reviewed earlier from actual skill files and recorded in `docs/REPOSITORY_RESEARCH.md`; no external harness scripts were run.
+- Phase 00 remediation and Phase 01 checks must be updated with exact results, CI run/commit and screenshot evidence after they are executed.
+- Do not mark app checks complete from documentation alone. If a command/check cannot run, record the exact blocker and leave the acceptance item unresolved.
 
-## Current blockers and risks
-See [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md): no verified live Hanoi traffic source; no approved tile/style/model assets; Xiaozhi wire-level protocol and local firmware uninspected; Toyota head unit unsupported/unconfirmed; no production data/auth model.
-
-## Next gate
-Review `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, and `docs/specs/PHASE-01-PROTOTYPE.md`. Only after approval should T01-01 create the prototype scaffold and UI.
+## Current blockers
+No technical blocker is known that requires user input. Real Hanoi data, live traffic, ESP32 protocol/hardware, vehicle firmware/head unit and physical performance testing remain excluded from Phase 01.

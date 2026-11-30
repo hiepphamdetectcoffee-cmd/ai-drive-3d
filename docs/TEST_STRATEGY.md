@@ -1,49 +1,42 @@
 # Test and Verification Strategy
 
-Status: strategy only. No application or test runner is present yet; no command below is claimed to run.
+Phase 01 has a runnable React/TypeScript application and executable quality gates. Exact commands are declared in `package.json`; CI is `.github/workflows/ci.yml`. Never report a pass without current command output or GitHub check evidence.
 
-## Verification principles
-- Define acceptance criteria before implementation and test public behavior at the highest stable seam.
-- Write a failing test for each new deterministic behavior before production implementation; verify that it fails for the intended reason, then implement minimally and verify green.
-- Use fixed clocks, seeded simulator noise and deterministic fixtures. Avoid network dependencies in unit tests.
-- For bugs, first create a reproducible red-capable loop, minimize the case, state a falsifiable root-cause hypothesis, and add a regression test.
-- Record exact command, environment, result, and any unavailable checks. A screenshot is evidence of appearance at a viewport, not proof of behavior/performance.
+## Required commands
+- `npm install` — dependency installation for local development. Commit the generated lockfile; CI uses `npm ci` for reproducibility.
+- `npm run dev` — local Vite development server.
+- `npm run lint` — ESLint.
+- `npm run typecheck` — strict TypeScript checks for app and tooling.
+- `npm run test` — Vitest unit tests.
+- `npm run test:e2e` — Playwright Chromium end-to-end suite; first install browser with `npx playwright install chromium`.
+- `npm run build` — production Vite build.
 
-## Proposed test layers
-### Domain unit tests (Vitest; later)
-- Telemetry schema/range/timestamp validation; stale/lost state; duplicate/out-of-order policy.
-- Geographic distance and heading calculations, smoothing and deterministic interpolation.
-- Map-match acceptance/rejection fixtures, route progress, off-route and arrival thresholds.
-- Navigation state transition legality, reroute behavior, speed-limit unknown state.
-- Traffic eligibility for route segment, heading/direction, parallel roads, time windows, vehicle type, accuracy/confidence/freshness, duplicate/cooldown/priority.
-- Simulator controls, route playback, speed changes, noise seed, signal loss, deviation and simulated warnings.
+## Unit-test seams
+Test exported pure simulation operations and public Zustand-store actions, not Three.js internals.
+- Simulation clock: start/pause/resume/reset, monotonic deterministic elapsed time, playback-rate behavior.
+- All S01–S10 scenario fixtures reproduce identical outputs for identical fixed deltas.
+- Vehicle position and heading update; turn interpolation crosses angle wrap correctly.
+- Navigation transitions and route progress; route deviation and arrival states.
+- Warning severity ordering and deduplication; speed-limit transition and overspeed.
+- GPS loss state never claims a fresh position.
+- Switching Driving/Navigation/Overview/Day/Night/Fullscreen preserves clock, pose, speed, route progress and active warnings.
+- Traffic objects have stable identities and scenario-specific behaviors (lead vehicle slow, motorcycle alongside, signal/sign state).
 
-### UI/component tests (React Testing Library; later)
-- Source/simulated/stale data is visible and never mislabeled as live.
-- Dashboard speed, unknown limit, maneuver, destination, assistant state and warning provenance.
-- Theme/mode/fullscreen interactions, empty/error states, keyboard/touch affordances and status announcements.
+## Playwright E2E
+- App starts and key dashboard facts are rendered with explicit simulation provenance.
+- Scenario selection and start/pause/resume/reset/rate controls change state.
+- Three.js renderer reports ready; a real WebGL context/renderer has initialized; a known scene object transform/time changes during playback. Checking only for a `canvas` element is not sufficient.
+- Driving/Navigation/Overview and day/night changes update presentation while preserving simulation state.
+- Warning display and assistant disconnected/demo state remain explicit.
+- Fullscreen is tested where browser permission is supported; unsupported environments are handled without false failure.
+- At 1280×720, 1024×600 and 1920×1080, test essential elements within viewport and capture screenshots. Inspect actual images for clipping, readability, scene composition, vehicle visibility, camera framing, theme consistency and visual clutter.
+- Collect browser console/page errors and fail on unexpected errors.
 
-### Integration tests (later)
-- Telemetry adapter validation/reconnect/replay and navigation provider contract with deterministic fakes.
-- Verify routing instructions and distances are provider/domain outputs, not LLM-generated text.
-- Test tile/style loading only against a controlled fixture or local service; check attribution and failures.
-- Test any backend authentication, rate limits, message bounds, revocation and privacy retention before remote telemetry is enabled.
+## GitHub Actions quality gates
+On pushes and pull requests: install dependencies, lint, typecheck, unit tests, install/run Chromium Playwright E2E, production build; upload Playwright report and viewport screenshots as artifacts even on test failure where possible. Use pinned Node runtime and dependency lock for reproducibility. CI software-WebGL proves functional renderer startup only; it is not an FPS benchmark.
 
-### E2E (Playwright; later)
-- Dashboard rendering; simulated drive start/pause/resume/stop; destination mock/search; navigation preview/stop; map mode/day-night/fullscreen; warning provenance; responsive layouts.
-- Capture repeatable screenshots at 1280×720, 1024×600 and 1920×1080. Record browser/OS/device scale. Compare intentional layout behavior, not proprietary competitor screenshots.
-- Do not access paid/public provider APIs in deterministic E2E runs.
+## Performance and visual claims
+60 FPS desktop and 30 FPS lower-power are targets, not results. Measure only with named device/browser, scene load, warm/cold cache, duration and frame-time method. Screenshots establish only visual state at the captured viewport and do not prove performance, geographic accuracy, road safety or live data.
 
-### Future Python/backend tests (only if service is approved)
-- Pytest for FastAPI/provider adapters, schema validation, WebSocket reconnect/authorization and deterministic routing/traffic integration. Container/service checks need local controlled data fixtures. No backend tests apply to Phase 01 static browser prototype.
-
-## Performance verification
-- 60 FPS desktop and 30 FPS lower-performance targets are goals, not established results.
-- Define named hardware/browser, map/tile style, route/object count, duration, warm/cold cache, instrumentation and frame-time distribution before benchmarking.
-- Measure map load, frame time, GPU/memory and resource disposal; exercise context loss where feasible. Do not claim target met from a visual inspection alone.
-
-## Proposed commands after scaffolding
-Candidate names: `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e`, `npm run build`; development: `npm run dev`. These are placeholders until matching scripts are actually committed. Backend commands (e.g. `pytest`) apply only if a Python service exists. CI should run the same declared commands on pinned dependencies and report failures without hiding them.
-
-## Phase 00 verification performed
-Manual document cross-check only. No code, static analysis, unit/integration/E2E run, screenshot, performance measurement, or build was possible because the repository has no app scaffold/tool manifests. This is explicitly not a passing software test result.
+## Phase 00 verification record
+Documentation-only checks are recorded in `docs/IMPLEMENTATION_STATUS.md`. For Phase 01, update that record with exact local/CI command results, commit SHA and environment. If an environment cannot run a check, record the exact blocker and leave that acceptance item unresolved.
