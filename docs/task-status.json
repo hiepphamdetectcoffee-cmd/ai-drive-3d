@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "updated_at": "Phase 00 documentation delivery",
+  "tasks": [
+    {"id": "T00-01", "status": "complete"},
+    {"id": "T01-00", "status": "blocked_pending_approval"},
+    {"id": "T01-01", "status": "planned"},
+    {"id": "T01-02", "status": "planned"},
+    {"id": "T02-01", "status": "planned"},
+    {"id": "T02-02", "status": "planned"},
+    {"id": "T02-03", "status": "planned"},
+    {"id": "T03-01", "status": "planned"},
+    {"id": "T03-02", "status": "planned"},
+    {"id": "T04-01", "status": "blocked_data_source_clearance"},
+    {"id": "T05-01", "status": "planned"},
+    {"id": "T06-01", "status": "blocked_licensing_and_approval"},
+    {"id": "T07-01", "status": "planned"}
+  ]
+}

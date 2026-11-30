@@ -1,0 +1,23 @@
+# Known Issues and Unresolved Risks
+
+This is a research-phase register. Status `OPEN` means evidence/decision remains outstanding; it is not a claim that the issue is solved.
+
+| ID | Priority | Status | Issue / impact | Resolution gate |
+|---|---|---|---|---|
+| R-01 | High | OPEN | No legally reviewed, current live Hanoi traffic/speed-limit/sign source identified. False alerts could mislead users. | Before Phase 04: establish source rights, coverage/freshness, verification, route/direction semantics and warning policy; otherwise keep feature simulated/unavailable. |
+| R-02 | High | PARTIALLY RESOLVED | Official OSMF raster Tile Usage Policy and Protomaps OSM attribution summary were reviewed; the OSM copyright page failed TLS, so full ODbL obligations for the selected produced dataset remain unverified. | Before Phase 02: verify the authoritative ODbL terms for the exact dataset/build, record provenance/share-alike implications, and select a permitted/self-hosted tile path with required attribution. |
+| R-03 | High | OPEN | Mapillary official API, caching, attribution and redistribution terms not reviewed; no dataset use approved. | Before any Mapillary integration: confirm official terms, API availability, permitted display/reuse and privacy. |
+| R-04 | High | PARTIALLY RESOLVED | Protomaps basemaps README and `LICENSE_DATA.md` were reviewed: code BSD-3-Clause, map design CC0, default OSM tile data ODbL, Natural Earth public domain, optional landcover CC-BY 4.0, and included icons MIT. A specific archive/build configuration has not been selected. | Before selecting an archive/style: audit the actual layers/inputs and required notices; retain BSD notices for derived software and use a distinct name for modified basemap products/services. |
+| R-05 | High | OPEN | No licensed Toyota Veloz Cross 2026 model found; model source/redistribution unknown. | Phase 01 use original generic MPV placeholder; approve a documented GLB/glTF asset later. |
+| R-06 | High | OPEN | User's existing Xiaozhi firmware/device is not in this workspace; actual protocol source files and wire behavior were not inspected. | Before Phase 05: inspect exact firmware revision and official protocol docs; specify auth, enrollment, schema, reconnect, heartbeat and privacy; mock first. |
+| R-07 | High | OPEN | Toyota Veloz head-unit OS/capabilities for firmware identifiers supplied by user are unconfirmed. | Treat direct integration as a separate research task; no APK/ADB/root/wireless projection assumption or firmware changes. |
+| R-08 | High | OPEN | Ultralytics AGPL-3.0/Enterprise code license; model-weight/dataset terms and browser/runtime suitability not verified. | Before Phase 06: legal review and device benchmark; choose license-compatible alternative or obtain required rights. |
+| R-09 | Medium | OPEN | NavBridge code is MIT per README, but bundled third-party data has separate, unclear rights; source code details were not audited. | Do not reuse dataset/code until exact files, provenance and terms have been inspected. |
+| R-10 | Medium | OPEN | Photon Vietnamese address/name quality and Valhalla Hanoi vehicle profile/restriction behavior are not tested. | Build deterministic Vietnamese search and routing acceptance fixtures before provider adoption. |
+| R-11 | Medium | OPEN | Exact library versions/browser compatibility, WebGL2 support matrix, Android native map alternative and licensing are not pinned/validated. | Re-check official release/docs when Phase 01/02 is approved; pin dependencies and test target browsers. |
+| R-12 | Medium | OPEN | No auth, device identity, retention, consent, abuse-limit or threat model has been implemented. | Required before any external telemetry, voice upload, public API or persistence. |
+| R-13 | Medium | OPEN | No backend, database, deployment, durable tile hosting, CI or production observability exists. | Introduce only for an approved need; design cost/resource/data lifecycle and operations first. |
+| R-14 | Low | OPEN | Performance targets have not been measured; no test devices/browser matrix defined. | Define benchmark scene/environment and capture frame-time/resource evidence before claiming targets. |
+
+## Tool/research limitations
+The web inspector returned a temporary service error twice for official OSM/Mapillary pages. A follow-up text fetch succeeded for the OSMF raster Tile Usage Policy and Protomaps basemaps README/data-license page; fetching `openstreetmap.org/copyright` failed TLS, and Mapillary terms remain unverified. No local hardware, firmware or target head unit was available for inspection. Uninspected repository files are identified in `REPOSITORY_RESEARCH.md`.
