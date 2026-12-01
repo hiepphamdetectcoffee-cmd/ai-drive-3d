@@ -8,7 +8,9 @@ import { Protocol } from 'pmtiles';
 import type { GeoPlaybackState } from '../domain/geoPlayback';
 import { H01_ROUTE } from '../domain/geoPlayback';
 import type { Theme, VisualizationMode } from '../domain/types';
-import { buildHanoiStyle, isHostedGlyphRange, MAP_ARCHIVE_PATH, MAP_BOUNDS } from './mapStyle';
+import { selectMapArchive } from './mapArchive';
+import type { MapArchive } from './mapArchive';
+import { buildHanoiStyle, isHostedGlyphRange } from './mapStyle';
 import { createVehicleLayer } from './vehicleLayer';
 import type { VehicleLayer } from './vehicleLayer';
 
@@ -59,29 +61,48 @@ export default function HanoiMapView({ playback, mode, theme }: HanoiMapViewProp
   const playbackRef = useRef(playback);
   const modeRef = useRef(mode);
   const themeRef = useRef(theme);
+  const appliedThemeRef = useRef(theme);
+  const archiveRef = useRef<MapArchive | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [errorMessage, setErrorMessage] = useState('');
 
   useEffect(() => {
     playbackRef.current = playback;
     modeRef.current = mode;
-  }, [playback, mode]);
+    themeRef.current = theme;
+  }, [playback, mode, theme]);
 
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return undefined;
     registerProtocols();
     let disposed = false;
+    let cleanup = () => {};
+    // Prefer the full Vietnam archive when it has been fetched; otherwise the committed Hoàn Kiếm sample.
+    void selectMapArchive().then((archive) => {
+      if (!disposed) cleanup = startMap(host, archive);
+    });
+    return () => {
+      disposed = true;
+      cleanup();
+    };
+
+    function startMap(host: HTMLDivElement, archive: MapArchive) {
     let animationFrame = 0;
     let map: maplibregl.Map;
+    archiveRef.current = archive;
+    appliedThemeRef.current = themeRef.current;
+    host.dataset.mapCoverage = archive.id;
+    host.dataset.mapMinZoom = String(archive.minZoom);
+    const [[west, south], [east, north]] = archive.bounds;
     try {
       map = new maplibregl.Map({
         container: host,
-        style: buildHanoiStyle({ archiveUrl: `${window.location.origin}${MAP_ARCHIVE_PATH}`, theme: themeRef.current, route: H01_ROUTE.points }),
+        style: buildHanoiStyle({ archiveUrl: `${window.location.origin}${archive.path}`, theme: appliedThemeRef.current, route: H01_ROUTE.points }),
         bounds: routeBounds(),
         fitBoundsOptions: { padding: 60 },
-        maxBounds: [[MAP_BOUNDS[0][0] - 0.01, MAP_BOUNDS[0][1] - 0.01], [MAP_BOUNDS[1][0] + 0.01, MAP_BOUNDS[1][1] + 0.01]],
-        minZoom: 13,
+        maxBounds: [[west - 0.5, south - 0.5], [east + 0.5, north + 0.5]],
+        minZoom: archive.minZoom,
         maxZoom: 19.5,
         maxPitch: 75,
         attributionControl: false,
@@ -94,7 +115,7 @@ export default function HanoiMapView({ playback, mode, theme }: HanoiMapViewProp
         setErrorMessage(error instanceof Error ? error.message : 'Map renderer could not be created.');
         setStatus('error');
       });
-      return () => { disposed = true; };
+      return () => {};
     }
     mapRef.current = map;
     host.dataset.mapErrors = '0';
@@ -111,6 +132,8 @@ export default function HanoiMapView({ playback, mode, theme }: HanoiMapViewProp
     map.on('load', () => {
       host.dataset.mapState = 'ready';
       setStatus('ready');
+      // The theme may have changed while the archive was being selected.
+      if (appliedThemeRef.current !== themeRef.current) applyTheme(map, themeRef.current);
     });
     map.on('idle', () => {
       host.dataset.buildings3dRendered = String(map.queryRenderedFeatures({ layers: ['buildings-3d'] }).length);
@@ -177,20 +200,26 @@ export default function HanoiMapView({ playback, mode, theme }: HanoiMapViewProp
     animationFrame = window.requestAnimationFrame(animate);
 
     return () => {
-      disposed = true;
       window.cancelAnimationFrame(animationFrame);
       map.remove();
       mapRef.current = null;
       layerRef.current = null;
+      archiveRef.current = null;
     };
+    }
   }, []);
+
+  const applyTheme = (map: maplibregl.Map, nextTheme: Theme) => {
+    const archive = archiveRef.current;
+    if (!archive) return;
+    appliedThemeRef.current = nextTheme;
+    map.setStyle(buildHanoiStyle({ archiveUrl: `${window.location.origin}${archive.path}`, theme: nextTheme, route: H01_ROUTE.points }));
+  };
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || themeRef.current === theme) return;
-    themeRef.current = theme;
-    map.setStyle(buildHanoiStyle({ archiveUrl: `${window.location.origin}${MAP_ARCHIVE_PATH}`, theme, route: H01_ROUTE.points }));
-    if (hostRef.current) hostRef.current.dataset.theme = theme;
+    if (!map || appliedThemeRef.current === theme) return;
+    applyTheme(map, theme);
   }, [theme]);
 
   return (

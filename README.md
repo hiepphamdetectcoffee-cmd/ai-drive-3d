@@ -7,6 +7,7 @@ Browser-first automotive navigation and 3D driving-visualization prototype. The 
 - All vehicle, route, traffic, sign, speed-limit and assistant data is synthetic and labeled **SIMULATION**. It is not road-safety advice or a real-time traffic source.
 - No paid API, backend, physical GPS/camera/ESP32, firmware, CAN/ECU, Android Auto or vehicle control.
 - Phase 02 adds scenario **H01**: a MapLibre map of central Hà Nội from a self-hosted OpenStreetMap extract (`public/maps/`, © OpenStreetMap contributors, ODbL) with a Three.js vehicle driven by simulated 1 Hz GPS fixes along real OSM road geometry. The vehicle, GPS fixes and timing are simulated; no routing, live traffic or real GPS is connected. The app makes no third-party network requests.
+- Map of all of Vietnam (incl. Hoàng Sa and Trường Sa, ~0.9 GB, not in git): run `npm run map:fetch` to download and verify it; without it the app uses the small committed Hoàn Kiếm sample. Island place names come from OpenStreetMap and need review before any public release (`docs/KNOWN_ISSUES.md` R-17).
 - Notices: map data and fonts in `public/maps/NOTICE.md`; bundled software in `public/THIRD_PARTY_NOTICES.txt` (regenerate with `node scripts/generate-third-party-notices.mjs` after dependency changes).
 
 ## Start and verify

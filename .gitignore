@@ -3,3 +3,5 @@ dist/
 playwright-report/
 test-results/
 docs/evidence/*.png
+public/maps/vietnam-*.pmtiles
+public/maps/*.part

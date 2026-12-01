@@ -12,7 +12,8 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "build": "tsc -b && vite build"
+    "build": "tsc -b && vite build",
+    "map:fetch": "node scripts/map/fetch-vietnam-map.mjs"
   },
   "dependencies": {
     "@protomaps/basemaps": "5.7.2",

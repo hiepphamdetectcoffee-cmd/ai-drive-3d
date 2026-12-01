@@ -25,6 +25,27 @@ See <https://www.openstreetmap.org/copyright>.
 
 The app credits OpenStreetMap visibly in the route panel whenever the Hà Nội map is shown.
 
+## `vietnam-20261130.pmtiles`: all of Vietnam (downloaded, not in git)
+
+Fetched by `npm run map:fetch` from the GitHub Release `map-vietnam-20261130`; size and SHA-256 are in
+`vietnam.manifest.json`. Extracted with `scripts/map/extract_region_pmtiles.py` from the same Protomaps build
+(`https://build.protomaps.com/20261130.pmtiles`, OSM replication 2026-11-30T04:00:00Z), zoom 5–15, for three
+bounding boxes: the mainland (102.14, 8.17 – 109.47, 23.40), Hoàng Sa (111.1, 15.7 – 112.8, 17.2) and Trường Sa
+(111.4, 6.2 – 117.8, 11.6). The bounding boxes also cover parts of neighbouring countries and the sea.
+1,708,638 tiles; tile bytes are unmodified.
+
+- Map data © OpenStreetMap contributors, ODbL 1.0 (including water and earth polygons from
+  osmdata.openstreetmap.de).
+- Zoom 5–7 tiles include a `landcover` layer derived from the ESA WorldCover dataset,
+  © ESA WorldCover project, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+  (see the Overture Maps attribution guidelines). The app's style does not draw this layer, but the archive
+  contains it, so this credit applies whenever the archive is shared.
+- Low-zoom tiles may contain Natural Earth data, which is in the public domain.
+- **Place names reflect OpenStreetMap, not Vietnamese official mapping.** In Hoàng Sa the data contains
+  Chinese names and the PRC administrative unit 三沙市 (labelled "Tam Sa" in Vietnamese); near Trường Sa it
+  contains "Kalayaan" (Philippines). Review this against Vietnamese map regulations before any public
+  release (`docs/KNOWN_ISSUES.md` R-17).
+
 ## `fonts/`: Noto Sans glyphs, SIL Open Font License 1.1
 
 `Noto Sans Regular`, `Noto Sans Medium` and `Noto Sans Italic` glyph ranges (Latin, Latin Extended,

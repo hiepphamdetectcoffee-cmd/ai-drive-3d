@@ -128,6 +128,25 @@ test('H01 recovers the map and rebuilds the 3D vehicle layer after WebGL context
   await expect.poll(async () => Number(await map.getAttribute('data-vehicle-lat'))).toBeGreaterThan(latBefore);
 });
 
+test('H01 serves the map archive this environment is expected to have', async ({ page }) => {
+  const expected = process.env.EXPECT_MAP_COVERAGE;
+  test.skip(!expected, 'CI sets EXPECT_MAP_COVERAGE to vietnam or hoan-kiem');
+  const map = await openHanoiMap(page);
+  await expect(map).toHaveAttribute('data-map-coverage', expected!);
+  if (expected !== 'vietnam') return;
+  await expect(map).toHaveAttribute('data-map-min-zoom', '5');
+  // PMTiles v3 header: bounds are little-endian int32 degrees × 1e7 at byte offsets 102, 106, 110 and 114.
+  const [west, south, east, north] = await page.evaluate(async () => {
+    const response = await fetch('/maps/vietnam-20261130.pmtiles', { headers: { Range: 'bytes=0-126' } });
+    const view = new DataView(await response.arrayBuffer());
+    return [102, 106, 110, 114].map((offset) => view.getInt32(offset, true) / 1e7);
+  });
+  expect(north).toBeGreaterThan(23.36); // Lũng Cú, Hà Giang
+  expect(south).toBeLessThan(8.6); // Đất Mũi, Cà Mau
+  expect(west).toBeLessThan(102.15); // A Pa Chải, Điện Biên
+  expect(east).toBeGreaterThan(117); // Trường Sa
+});
+
 test('leaving H01 removes the map and the synthetic scene resumes', async ({ page }) => {
   await openHanoiMap(page);
   await page.getByLabel('Simulation scenario').selectOption('S01');

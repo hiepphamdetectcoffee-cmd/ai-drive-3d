@@ -47,6 +47,21 @@ jobs:
           else
             npm install --no-audit --no-fund
           fi
+      - name: Restore Vietnam map archive cache
+        uses: actions/cache@v6.1.0
+        with:
+          path: public/maps/vietnam-*.pmtiles
+          key: vietnam-map-${{ hashFiles('public/maps/vietnam.manifest.json') }}
+      - name: Fetch Vietnam map archive when its release is published
+        run: |
+          url=$(node -p "require('./public/maps/vietnam.manifest.json').url")
+          if curl --head --silent --fail --location "$url" > /dev/null; then
+            npm run map:fetch
+            echo "EXPECT_MAP_COVERAGE=vietnam" >> "$GITHUB_ENV"
+          else
+            echo "::notice::Vietnam map release is not published yet; E2E uses the committed Hoàn Kiếm sample."
+            echo "EXPECT_MAP_COVERAGE=hoan-kiem" >> "$GITHUB_ENV"
+          fi
       - name: Install Chromium and software WebGL dependencies
         run: npx playwright install --with-deps chromium
       - name: Lint

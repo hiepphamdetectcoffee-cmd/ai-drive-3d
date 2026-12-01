@@ -24,6 +24,20 @@ See `docs/IMPLEMENTATION_STATUS.md` for root causes and measurements:
 - After dependency changes run `node scripts/generate-third-party-notices.mjs`.
 - Open items: R-02 ODbL page review, R-15 route direction, R-16 refresh plan, geographic off-route playback, device performance, merge to `main`.
 
+## Publishing the all-Vietnam map (owner action, urgent)
+The agent session may not create GitHub Releases. Protomaps keeps daily builds only for a short time, so publish soon after 2026-11-30 or re-extract from a newer build (and update the manifest, notices and route provenance).
+```sh
+git checkout phase02/hanoi-map
+python3 -m venv .venv-map && .venv-map/bin/pip install pmtiles==3.8.1
+.venv-map/bin/python -I scripts/map/extract_region_pmtiles.py vietnam 20261130 out   # ~1 min, ~0.9 GB
+sha256sum out/vietnam-20261130.pmtiles   # must be 23c75da5181f4e5d8ab58789fb9e7db45c8c400f0e709e87d49f8bfb8cdb258d
+gh release create map-vietnam-20261130 --target main \
+  --title "Vietnam map data 2026-11-30 (OSM, zoom 5–15)" --notes-file docs/releases/map-vietnam-20261130.md \
+  out/vietnam-20261130.pmtiles out/vietnam-20261130.provenance.json public/maps/NOTICE.md
+npm run map:fetch   # then verifies the published asset
+```
+After publishing, re-run CI: it caches the archive and asserts `EXPECT_MAP_COVERAGE=vietnam`.
+
 ## Next steps
 1. Merge `fix/phase01-e2e-ci` into `main` and confirm the push CI run passes.
 2. Review the 24 viewport screenshots (8 states × 3 viewports) and the Playwright report in artifact `15478441525` (expires 2026-12-15) from the GitHub run page, and record the observations.
