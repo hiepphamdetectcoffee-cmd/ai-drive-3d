@@ -18,6 +18,12 @@ See `docs/IMPLEMENTATION_STATUS.md` for root causes and measurements:
 - The pinned `@playwright/test` 1.65.1 expects browser build 1255; the agent container has build 1243 at `/opt/pw-browsers`. A git-excluded local config set `executablePath` to that headless shell. CI is unaffected.
 - The simulation clock is driven by `setInterval(advance(0.05), 50)`, so it is wall-clock-paced. On a slow software renderer, interval callbacks are starved and simulated time runs well below real time (locally about 0.7 sim-s per wall-s at 4×). Time-bound E2E waits therefore fail locally but pass on CI. This is an environment limit, not a CI regression.
 
+## Phase 02 (approved 2026-12-01)
+- Branch `phase02/hanoi-map`; code at `321d36a` passed CI run `46693385773` (17/17 E2E, no retries). Docs follow in later commits.
+- Map data refresh: `python3 -I scripts/map/extract_hanoi_pmtiles.py <BUILD_DATE> public/maps` (needs `pip install pmtiles==3.8.1` and network access to `build.protomaps.com`). Update the route fixture provenance if the build date changes.
+- After dependency changes run `node scripts/generate-third-party-notices.mjs`.
+- Open items: R-02 ODbL page review, R-15 route direction, R-16 refresh plan, geographic off-route playback, device performance, merge to `main`.
+
 ## Next steps
 1. Merge `fix/phase01-e2e-ci` into `main` and confirm the push CI run passes.
 2. Review the 24 viewport screenshots (8 states × 3 viewports) and the Playwright report in artifact `15478441525` (expires 2026-12-15) from the GitHub run page, and record the observations.

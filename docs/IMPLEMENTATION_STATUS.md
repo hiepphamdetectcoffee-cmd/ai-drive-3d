@@ -3,10 +3,17 @@
 ## Overall
 - **Phase 00:** research baseline and documentation remediation remain recorded in `docs/reviews/PHASE-00-REMEDIATION.md`.
 - **Phase 01:** implementation and remediation remain in progress; acceptance is **not complete**. All automated quality gates now pass in CI (see below).
-- **Phase 02:** not started and out of scope.
+- **Phase 02:** approved by the user on 2026-12-01 and implemented on branch `phase02/hanoi-map` (scenario H01); all automated gates pass in CI. Tasks T02-01 to T02-03 remain `in_progress` for the open items listed below.
 - **Latest source:** branch `fix/phase01-e2e-ci` at `8696596` (on top of `main` at `008946c`). Not yet merged to `main`.
 
-## Latest GitHub Actions verification — all gates pass
+## Phase 02 — Hà Nội map (branch `phase02/hanoi-map`)
+- **CI run `46693385773`, commit `321d36a`: success.** Locked `npm ci`, lint, typecheck, 77 unit tests, Playwright 17/17 (9 Phase 01 + 8 Phase 02) on the first attempt with no retries, production build.
+- **Delivered:** self-hosted OSM extract (z13–15, 1.47 MB) with provenance; MapLibre 6.18 map with Vietnamese labels from self-hosted glyphs, no sprites, no third-party requests (asserted in E2E); 3D extrusion only for OSM footprints with `height`; Three.js vehicle custom layer rebuilt after WebGL context restore; telemetry contract v1 with duplicate/out-of-order/invalid/freshness policy; deterministic 1 Hz route playback on real OSM geometry with simulated signal loss; panels show telemetry-derived values, `LIMIT UNKNOWN`, and SIMULATION GPS warnings; visible OSM attribution; `public/maps/NOTICE.md` and generated `public/THIRD_PARTY_NOTICES.txt`.
+- **Fixed during implementation:** MapLibre worker URL broken by Vite pre-bundling (now bundled via `?url` + `setWorkerUrl`); map canvas 300 px tall because MapLibre CSS overrode the shell position; a float-error leak of a withheld GPS fix at the signal-loss edge (regression test added); context-restore handler that raced MapLibre's style reload; CC-BY landcover and Natural Earth removed from the shipped extract.
+- **Flaky Phase 01 test fixed:** `main` run `46630671696` passed with one flaky test (canvas `data-ego-x` read one animation frame late). The reads now poll.
+- **Open:** authoritative ODbL/OSM attribution pages not reviewed (R-02); route one-way direction unverified (R-15); static snapshot, no refresh plan (R-16); no geographic off-route playback; no device performance measurement; `phase02/hanoi-map` not merged to `main`.
+
+## Latest Phase 01 GitHub Actions verification — all gates pass
 - Run `46628975750`, commit `8696596` (`fix/phase01-e2e-ci`, workflow_dispatch): **success**. Locked `npm ci`, Chromium/software-WebGL setup, lint, typecheck, unit (30 tests), Playwright E2E (**9/9 passed on the first attempt, no retries**) and production build all passed. Artifact `phase-01-browser-evidence` id `15478441525` (8,826,416 bytes, expires 2026-12-15) uploaded.
 - Run `46628072484`, commit `bcbe1dc` (same branch): **success** with the same gates, before the S10 marker change.
 - Previous `main` run `46601239443` on `008946c` **failed** with three E2E failures; their root causes and fixes are below.
