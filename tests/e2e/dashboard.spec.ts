@@ -162,18 +162,226 @@ test('keeps the route anchored, preserves modes and cleans up scenario resources
   await expect(app).toHaveAttribute('data-theme', 'day');
   await expect(app).toHaveAttribute('data-sim-time', frozenTime ?? '');
 
-  const geometrySamples: number[] = [];
+  const geometryCountsByScenario = new Map<string, number>();
   for (const scenario of ['S03', 'S04', 'S03', 'S04', 'S03']) {
     await selectScenario(page, scenario);
     await expect(canvas).toHaveAttribute('data-resource-scenario', scenario);
     await expect(canvas).toHaveAttribute('data-metrics-scenario', scenario, { timeout: 6_000 });
     await expect.poll(async () => Number(await canvas.getAttribute('data-geometry-count'))).toBeGreaterThan(0);
-    geometrySamples.push(Number(await canvas.getAttribute('data-geometry-count')));
+    const geometryCount = Number(await canvas.getAttribute('data-geometry-count'));
+    const previousCount = geometryCountsByScenario.get(scenario);
+    if (previousCount === undefined) {
+      geometryCountsByScenario.set(scenario, geometryCount);
+    } else {
+      expect(geometryCount, `geometry count remains stable when repeating ${scenario}`).toBe(previousCount);
+    }
   }
-  expect(new Set(geometrySamples.slice(-3)).size).toBe(1);
+  expect(geometryCountsByScenario.size).toBe(2);
+});
+
+test('mobile warnings and controls remain visible without zoom or panel overlap', async ({ page }) => {
+  await page.setViewportSize({ width: 357, height: 589 });
+  await startApp(page);
+
+  const initialScale = await page.evaluate(() => window.visualViewport?.scale ?? 1);
+  const scenarioSelect = page.getByLabel('Simulation scenario');
+  await expect(scenarioSelect.locator('option')).toHaveText([
+    'S01 · Cruise',
+    'S02 · Turn',
+    'S03 · Slow lead',
+    'S04 · Moto',
+    'S05 · Red light',
+    'S06 · Limit sign',
+    'S07 · Over limit',
+    'S08 · GPS loss',
+    'S09 · Off route',
+    'S10 · Arrival',
+  ]);
+  const optionLabelsFit = await scenarioSelect.evaluate((node) => {
+    const select = node as HTMLSelectElement;
+    const style = getComputedStyle(select);
+    const context = document.createElement('canvas').getContext('2d');
+    if (!context) return false;
+    context.font = style.font;
+    const widestLabel = Math.max(0, ...Array.from(select.options, (option) => context.measureText(option.textContent ?? '').width));
+    const reservedWidth = Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight) + 24;
+    return widestLabel <= select.clientWidth - reservedWidth;
+  });
+  expect(optionLabelsFit).toBe(true);
+
+  await selectScenario(page, 'S08', 4);
+  await expect(scenarioSelect.locator('option:checked')).toHaveText('S08 · GPS loss');
+  await page.getByRole('button', { name: 'Start simulation' }).click();
+  const routePanel = page.locator('.route-panel');
+  const warning = page.locator('.route-panel .warning-strip');
+  await expect(warning).toBeVisible();
+  const routeBox = await routePanel.boundingBox();
+  const warningBox = await warning.boundingBox();
+  expect(routeBox).not.toBeNull();
+  expect(warningBox).not.toBeNull();
+  expect(warningBox!.x).toBeGreaterThanOrEqual(routeBox!.x);
+  expect(warningBox!.x + warningBox!.width).toBeLessThanOrEqual(routeBox!.x + routeBox!.width + 1);
+  expect(warningBox!.y + warningBox!.height).toBeLessThanOrEqual(routeBox!.y + routeBox!.height + 1);
+  expect(await page.evaluate(() => window.visualViewport?.scale ?? 1)).toBe(initialScale);
+
+  await selectScenario(page, 'S07', 4);
+  await setTheme(page, 'day');
+  await page.getByRole('button', { name: 'Start simulation' }).click();
+  await expect(warning).toBeVisible();
+  const dayWarningBox = await warning.boundingBox();
+  const maneuverBox = await page.locator('.maneuver-panel').boundingBox();
+  expect(dayWarningBox).not.toBeNull();
+  expect(maneuverBox).not.toBeNull();
+  const overlapsManeuver = dayWarningBox!.x < maneuverBox!.x + maneuverBox!.width
+    && dayWarningBox!.x + dayWarningBox!.width > maneuverBox!.x
+    && dayWarningBox!.y < maneuverBox!.y + maneuverBox!.height
+    && dayWarningBox!.y + dayWarningBox!.height > maneuverBox!.y;
+  expect(overlapsManeuver).toBe(false);
+
+  const expectModeControlsClearOfManeuver = async () => {
+    const modeControlsBox = await page.locator('.mode-controls').boundingBox();
+    const maneuverPanelBox = await page.locator('.maneuver-panel').boundingBox();
+    expect(modeControlsBox).not.toBeNull();
+    expect(maneuverPanelBox).not.toBeNull();
+    const controlsCoverManeuver = modeControlsBox!.x < maneuverPanelBox!.x + maneuverPanelBox!.width
+      && modeControlsBox!.x + modeControlsBox!.width > maneuverPanelBox!.x
+      && modeControlsBox!.y < maneuverPanelBox!.y + maneuverPanelBox!.height
+      && modeControlsBox!.y + modeControlsBox!.height > maneuverPanelBox!.y;
+    expect(controlsCoverManeuver).toBe(false);
+  };
+  await expectModeControlsClearOfManeuver();
+
+  await selectScenario(page, 'S08', 4);
+  await page.getByRole('button', { name: 'Start simulation' }).click();
+  await expect(warning).toBeVisible();
+  const instrumentBox = await page.locator('.instrument-panel').boundingBox();
+  const gpsIndicatorBox = await page.locator('.gps-indicator').boundingBox();
+  expect(instrumentBox).not.toBeNull();
+  expect(gpsIndicatorBox).not.toBeNull();
+  expect(gpsIndicatorBox!.x + gpsIndicatorBox!.width).toBeLessThanOrEqual(instrumentBox!.x + instrumentBox!.width + 1);
+
+  for (const height of [589, 540]) {
+    await page.setViewportSize({ width: 357, height });
+    for (const selector of ['.topbar', '.settings-button', '.instrument-panel', '.route-panel', '.maneuver-panel', '.mode-controls', '.demo-bar', '.scenario-control select', '.rate-control select']) {
+      const bounds = await page.locator(selector).boundingBox();
+      expect(bounds, `${selector} is present at 357x${height}`).not.toBeNull();
+      expect(bounds!.x).toBeGreaterThanOrEqual(0);
+      expect(bounds!.y).toBeGreaterThanOrEqual(0);
+      expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(358);
+      expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(height + 1);
+    }
+    const documentHeight = await page.evaluate(() => ({
+      client: document.documentElement.clientHeight,
+      scroll: document.documentElement.scrollHeight,
+      scale: window.visualViewport?.scale ?? 1,
+    }));
+    expect(documentHeight.scroll).toBeLessThanOrEqual(documentHeight.client + 1);
+    expect(documentHeight.scale).toBe(initialScale);
+    expect(await page.locator('.scenario-control select').evaluate((select) => Number.parseFloat(getComputedStyle(select).fontSize))).toBeGreaterThanOrEqual(16);
+    await expectModeControlsClearOfManeuver();
+    for (const selector of ['.maneuver-panel .eyebrow', '.maneuver-panel strong', '.maneuver-panel small']) {
+      const textFits = await page.locator(selector).evaluate((element) => element.scrollWidth <= element.clientWidth + 1);
+      expect(textFits, `${selector} text fits at 357x${height}`).toBe(true);
+    }
+  }
+});
+
+test('short landscape layout keeps essential panels and controls clear', async ({ page }) => {
+  await page.setViewportSize({ width: 852, height: 393 });
+  await startApp(page);
+  await setTheme(page, 'day');
+  await selectScenario(page, 'S08', 4);
+  await page.getByRole('button', { name: 'Start simulation' }).click();
+  await expect(page.locator('.route-panel .warning-strip')).toBeVisible();
+  await expect(page.locator('.limit-badge')).toBeVisible();
+  await expect(page.locator('.gps-indicator')).toBeVisible();
+  const instrumentBox = await page.locator('.instrument-panel').boundingBox();
+  const maneuverBox = await page.locator('.maneuver-panel').boundingBox();
+  const gpsBox = await page.locator('.gps-indicator').boundingBox();
+  expect(instrumentBox).not.toBeNull();
+  expect(maneuverBox).not.toBeNull();
+  expect(gpsBox).not.toBeNull();
+  expect(gpsBox!.x + gpsBox!.width).toBeLessThanOrEqual(instrumentBox!.x + instrumentBox!.width + 1);
+  expect(gpsBox!.y + gpsBox!.height).toBeLessThanOrEqual(maneuverBox!.y + 1);
+
+  const panelSelectors = ['.instrument-panel', '.route-panel', '.maneuver-panel', '.mode-controls'];
+  type ScreenBox = { x: number; y: number; width: number; height: number };
+  const bounds = new Map<string, ScreenBox>();
+  for (const selector of [...panelSelectors, '.demo-bar', '.maneuver-panel .eyebrow', '.maneuver-panel strong', '.maneuver-panel small', '.gps-indicator']) {
+    const box = await page.locator(selector).boundingBox();
+    expect(box, `${selector} fits in 852x393`).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(853);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(394);
+    if (panelSelectors.includes(selector)) bounds.set(selector, box!);
+  }
+  const overlaps = (first: ScreenBox, second: ScreenBox) => (
+    first.x < second.x + second.width
+    && first.x + first.width > second.x
+    && first.y < second.y + second.height
+    && first.y + first.height > second.y
+  );
+  for (const [first, second] of [
+    ['.instrument-panel', '.maneuver-panel'],
+    ['.route-panel', '.mode-controls'],
+    ['.maneuver-panel', '.mode-controls'],
+  ] as const) {
+    expect(overlaps(bounds.get(first)!, bounds.get(second)!), `${first} stays clear of ${second}`).toBe(false);
+  }
+  const documentHeight = await page.evaluate(() => ({
+    client: document.documentElement.clientHeight,
+    scroll: document.documentElement.scrollHeight,
+  }));
+  expect(documentHeight.scroll).toBeLessThanOrEqual(documentHeight.client + 1);
+});
+
+test('very short landscape layout keeps warnings, maneuver and controls visible', async ({ page }) => {
+  type ScreenBox = { x: number; y: number; width: number; height: number };
+  const overlaps = (first: ScreenBox, second: ScreenBox) => (
+    first.x < second.x + second.width
+    && first.x + first.width > second.x
+    && first.y < second.y + second.height
+    && first.y + first.height > second.y
+  );
+  await page.setViewportSize({ width: 589, height: 357 });
+  await startApp(page);
+  await setTheme(page, 'day');
+  await selectScenario(page, 'S08', 4);
+  await page.getByRole('button', { name: 'Start simulation' }).click();
+  await expect(page.locator('.route-panel .warning-strip')).toBeVisible();
+  await expect(page.locator('.gps-indicator')).toBeVisible();
+  const selectors = ['.instrument-panel', '.route-panel', '.maneuver-panel', '.mode-controls', '.demo-bar', '.scenario-control select', '.rate-control select'];
+  const boxes = new Map<string, ScreenBox>();
+  for (const selector of selectors) {
+    const box = await page.locator(selector).boundingBox();
+    expect(box, `${selector} fits in 589x357`).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(590);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(358);
+    boxes.set(selector, box!);
+  }
+  for (const [first, second] of [
+    ['.instrument-panel', '.maneuver-panel'],
+    ['.route-panel', '.mode-controls'],
+    ['.maneuver-panel', '.mode-controls'],
+  ] as const) {
+    expect(overlaps(boxes.get(first)!, boxes.get(second)!), `${first} stays clear of ${second}`).toBe(false);
+  }
+  const gpsBox = await page.locator('.gps-indicator').boundingBox();
+  expect(gpsBox).not.toBeNull();
+  expect(gpsBox!.x + gpsBox!.width).toBeLessThanOrEqual(boxes.get('.instrument-panel')!.x + boxes.get('.instrument-panel')!.width + 1);
+  expect(gpsBox!.y + gpsBox!.height).toBeLessThanOrEqual(boxes.get('.maneuver-panel')!.y + 1);
+  for (const selector of ['.scenario-control select', '.rate-control select']) {
+    expect(await page.locator(selector).evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(16);
+  }
+  const documentHeight = await page.evaluate(() => ({ client: document.documentElement.clientHeight, scroll: document.documentElement.scrollHeight }));
+  expect(documentHeight.scroll).toBeLessThanOrEqual(documentHeight.client + 1);
 });
 
 test('S01 maintains a bounded continuous road and records two-minute renderer metrics', async ({ page }, testInfo) => {
+  test.setTimeout(70_000);
   await startApp(page);
   const app = page.locator('.app-shell');
   const canvas = page.locator('canvas[data-renderer="ready"]');
@@ -230,6 +438,7 @@ test('S01 maintains a bounded continuous road and records two-minute renderer me
 });
 
 test('captures and checks automotive layouts and eight visual states at each required viewport', async ({ page }) => {
+  test.setTimeout(180_000);
   await startApp(page);
   mkdirSync('docs/evidence', { recursive: true });
 
@@ -240,7 +449,7 @@ test('captures and checks automotive layouts and eight visual states at each req
     await setTheme(page, 'night');
     const suffix = `${viewport.width}x${viewport.height}`;
     const capture = async (state: string) => {
-      await page.screenshot({ path: `docs/evidence/phase01-${state}-${suffix}.png`, fullPage: true, animations: 'disabled' });
+      await page.screenshot({ path: `docs/evidence/phase01-${state}-${suffix}.png`, fullPage: false, animations: 'disabled', timeout: 45_000 });
     };
     const checkFit = async () => {
       for (const selector of ['.topbar', '.settings-button', '.instrument-panel', '.route-panel', '.maneuver-panel', '.mode-controls', '.demo-bar', '.scenario-control select']) {

@@ -455,4 +455,152 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); o
   .route-stats span, .route-footer { font-size: 8px; letter-spacing: .02em; }
   .route-footer { gap: 4px; }
   .copilot-copy { max-width: 112px; }
+  .maneuver-panel > div { min-width: 0; flex: 1 1 0; }
+  .maneuver-panel .eyebrow { flex-wrap: wrap; }
+  .maneuver-panel .eyebrow > span { flex: 1 1 90px; }
+  .maneuver-panel strong, .maneuver-panel small { max-width: 100%; overflow-wrap: anywhere; }
+}
+
+
+
+.route-panel .warning-strip {
+  width: 100%;
+  margin: 12px 0 0;
+}
+
+@media (max-width: 760px) {
+  body { overflow: hidden; }
+  .app-shell { min-height: 0; height: 100dvh; }
+  .drive-area { min-height: 0; }
+  .scenario-control select, .rate-control select {
+    height: 40px;
+    min-height: 40px;
+    font-size: 16px;
+  }
+}
+
+@media (max-height: 620px) and (max-width: 760px) {
+  .route-panel h2 { margin: 6px 0; font-size: 14px; }
+  .route-panel .copilot-divider { margin: 8px 0 6px; }
+  .route-panel .copilot-copy, .route-panel .text-action { display: none; }
+  .route-panel .warning-strip { margin-top: 8px; gap: 7px; padding: 7px; }
+  .route-panel .warning-strip small { font-size: 11px; }
+  .demo-bar { min-height: 104px; gap: 6px 10px; padding: 6px 11px; }
+}
+
+
+
+@media (max-width: 760px) {
+  .app-shell[data-theme='day'] .maneuver-panel { bottom: 84px; }
+}
+@media (max-width: 430px) {
+  .app-shell[data-theme='day'] .maneuver-panel { bottom: 88px; }
+}
+
+
+
+@media (max-width: 760px) {
+  .app-shell[data-theme='day'] .gps-indicator {
+    max-width: 100%;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-height: 620px) and (min-width: 761px) {
+  .topbar { height: 48px; flex-basis: 48px; padding-inline: 16px; }
+  .brand-lockup, .topbar-right { min-width: 0; }
+  .topbar-center { display: none; }
+  .instrument-panel { top: 8px; left: 16px; width: 180px; }
+  .speed-readout { margin-top: 6px; }
+  .speed-readout strong { font-size: 50px; }
+  .speed-meta { gap: 4px 8px; margin-top: 4px; flex-wrap: wrap; }
+  .gps-indicator { max-width: 100%; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+  .limit-badge { gap: 6px; font-size: 8px; }
+  .instrument-divider, .status-caption { display: none; }
+  .route-panel { top: 8px; right: 16px; width: 232px; padding: 10px; }
+  .route-panel h2 { margin: 4px 0 5px; font-size: 14px; }
+  .route-panel .route-stats { gap: 8px; }
+  .route-panel .route-stats b { font-size: 14px; }
+  .route-panel .route-stats span, .route-panel .route-footer { font-size: 8px; }
+  .route-panel .route-progress-track { margin-top: 6px; }
+  .route-panel .route-footer { margin-top: 5px; }
+  .route-panel .warning-strip { margin-top: 6px; gap: 6px; padding: 6px; }
+  .route-panel .warning-strip small { font-size: 10px; }
+  .route-panel .copilot-divider, .route-panel .copilot-head, .route-panel .copilot-copy, .route-panel .text-action { display: none; }
+  .maneuver-panel { left: 16px; bottom: 10px; width: 218px; gap: 8px; padding: 6px 8px; }
+  .maneuver-panel > div { min-width: 0; flex: 1 1 0; gap: 2px; }
+  .maneuver-panel .eyebrow { gap: 4px; font-size: 7px; letter-spacing: .08em; }
+  .maneuver-panel .eyebrow b { font-size: 7px; }
+  .maneuver-panel strong { font-size: 12px; }
+  .maneuver-panel small { font-size: 8px; }
+  .app-shell[data-theme='day'] .maneuver-panel { left: 16px; bottom: 10px; padding: 8px; }
+  .app-shell[data-theme='day'] .gps-indicator { max-width: 100%; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+  .mode-controls { left: auto; right: 12px; bottom: 10px; gap: 1px; padding: 4px; transform: none; }
+  .mode-controls button { min-height: 38px; padding-inline: 6px; font-size: 9px; }
+  .mode-controls .icon-text-control { padding-inline: 6px; }
+  .demo-bar { flex-basis: 64px; gap: 10px; padding-inline: 14px; }
+  .demo-label { min-width: 120px; }
+  .scenario-control, .rate-control { min-width: 0; }
+  .scenario-control select { max-width: 190px; }
+}
+
+
+
+@media (max-height: 620px) and (max-width: 760px) and (orientation: landscape) {
+  .topbar { height: 42px; flex-basis: 42px; padding-inline: 8px; }
+  .brand-lockup { gap: 6px; }
+  .brand-mark { width: 22px; height: 22px; }
+  .brand-lockup h1 { font-size: 10px; }
+  .brand-lockup p { font-size: 7px; letter-spacing: .08em; }
+  .topbar-right { min-width: 0; gap: 6px; }
+  .simulation-pill { display: none; }
+  .settings-button { min-height: 32px; }
+  .instrument-panel { top: 4px; left: 8px; width: 145px; }
+  .speed-readout { margin-top: 4px; gap: 4px; }
+  .speed-readout strong { font-size: 42px; }
+  .speed-readout span { font-size: 9px; }
+  .speed-meta { gap: 4px; margin-top: 4px; flex-wrap: wrap; }
+  .limit-badge { display: none; }
+  .gps-indicator { max-width: 100%; min-width: 0; font-size: 8px; white-space: normal; overflow-wrap: anywhere; }
+  .instrument-divider, .status-caption { display: none; }
+  .route-panel { top: 4px; right: 8px; width: min(215px, calc(50vw - 18px)); padding: 8px; }
+  .route-panel .eyebrow { gap: 4px; font-size: 7px; }
+  .route-panel h2 { margin: 4px 0 5px; font-size: 14px; }
+  .route-panel .route-stats { gap: 6px; }
+  .route-panel .route-stats b { font-size: 12px; }
+  .route-panel .route-stats span, .route-panel .route-footer { font-size: 7px; letter-spacing: .02em; }
+  .route-panel .route-progress-track { margin-top: 5px; }
+  .route-panel .route-footer { margin-top: 4px; }
+  .route-panel .warning-strip { margin-top: 5px; gap: 5px; padding: 5px; }
+  .route-panel .warning-strip b { font-size: 8px; }
+  .route-panel .warning-strip small { font-size: 9px; }
+  .route-panel .copilot-divider, .route-panel .copilot-head, .route-panel .copilot-copy, .route-panel .text-action { display: none; }
+  .maneuver-panel { left: 8px; bottom: 58px; width: min(220px, calc(48vw - 12px)); gap: 7px; padding: 4px 6px; }
+  .maneuver-panel > div { min-width: 0; flex: 1 1 0; gap: 1px; }
+  .maneuver-panel .eyebrow { flex-wrap: nowrap; gap: 3px; font-size: 7px; letter-spacing: .04em; }
+  .maneuver-panel .eyebrow > span { white-space: nowrap; }
+  .maneuver-panel .eyebrow b { font-size: 7px; }
+  .maneuver-arrow { flex-basis: 26px; height: 26px; font-size: 18px; }
+  .maneuver-panel strong { font-size: 11px; }
+  .maneuver-panel small { font-size: 8px; white-space: nowrap; }
+  .app-shell[data-theme='day'] .maneuver-panel { left: 8px; bottom: 58px; padding: 6px; }
+  .app-shell[data-theme='day'] .gps-indicator { max-width: 100%; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+  .mode-controls { left: auto; right: 8px; bottom: 4px; gap: 0; padding: 3px; transform: none; }
+  .mode-controls button { min-height: 34px; gap: 3px; padding: 0 5px; font-size: 8px; }
+  .mode-glyph { display: none; }
+  .mode-controls .icon-text-control { padding-inline: 5px; }
+  .demo-bar { flex: 0 0 54px; min-height: 54px; display: flex; align-items: center; gap: 6px; padding: 4px 8px; }
+  .demo-label { min-width: 84px; gap: 5px; }
+  .demo-label b { font-size: 7px; }
+  .demo-label small { display: none; }
+  .scenario-control { flex: 1; min-width: 0; gap: 2px; }
+  .scenario-control > span, .rate-control > span { font-size: 7px; }
+  .scenario-control select { width: 100%; max-width: none; height: 34px; min-height: 34px; padding: 0 22px 0 6px; font-size: 16px; }
+  .playback-controls { gap: 4px; }
+  .play-button, .reset-button { min-height: 32px; padding-inline: 7px; font-size: 8px; }
+  .rate-control { min-width: 64px; gap: 2px; }
+  .rate-control select { width: 64px; height: 34px; min-height: 34px; padding: 0 4px; font-size: 16px; }
+  .simulation-state { display: none; }
 }

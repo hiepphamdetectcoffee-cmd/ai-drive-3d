@@ -6,7 +6,7 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? [['html', { open: 'never' }], ['list']] : 'list',
+  reporter: process.env.CI ? [['html', { open: 'never' }], ['list'], ['github']] : 'list',
   outputDir: 'test-results',
   use: {
     baseURL: 'http://127.0.0.1:5173',

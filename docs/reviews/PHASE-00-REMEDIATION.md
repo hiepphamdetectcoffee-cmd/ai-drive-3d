@@ -47,9 +47,9 @@ The Phase 00 documentation changes are complete, and Phase 01 implementation now
 - **Original issue:** documentation listed candidate commands but no executable project gates.
 - **Resolution:** exact npm scripts, strict TypeScript configuration, Vitest, Playwright checks and a GitHub Actions workflow are present.
 - **Implementation:** `package.json`, `tsconfig*.json`, `vite.config.ts`, `playwright.config.ts`, `tests/e2e/dashboard.spec.ts`, and `.github/workflows/ci.yml`.
-- **Verification evidence:** CI has not run. Direct package versions are pinned, but no `package-lock.json` is committed; npm currently resolves transitive versions at install time.
-- **Remaining limitations:** quality results, screenshots and full dependency reproducibility remain outstanding.
-- **Status:** executable gates are implemented; CI verification and lockfile work are pending.
+- **Verification evidence:** `package-lock.json` was generated and committed as `fae6efb`. CI run `46573931259` on `b0e2038` passed `npm ci`, Chromium setup, lint, typecheck and unit tests; Playwright E2E failed, and production build was skipped.
+- **Remaining limitations:** the first-push bootstrap condition was skipped by this run; the uploaded screenshots/performance artifact was not visually inspected, and the full CI gate is not green.
+- **Status:** executable gates and locked install are verified; end-to-end CI verification remains pending.
 
 ## Gate decision
 The Phase 00 findings now guide concrete Phase 01 implementation. Continue the explicitly authorized Phase 01 work and do not start Phase 02.

@@ -10,7 +10,7 @@ Browser-first automotive navigation and 3D driving-visualization prototype. The 
 
 ## Start and verify
 ```sh
-npm install
+npm ci
 npm run dev
 npm run lint
 npm run typecheck
@@ -23,7 +23,7 @@ npm run build
 E2E screenshots are written to `docs/evidence/` when tests run. GitHub Actions runs install, lint, typecheck, unit tests, Playwright E2E and production build; see `.github/workflows/ci.yml`.
 
 ## Dependency note
-Direct dependency versions are pinned in `package.json`. This initial scaffold does not yet include a committed npm lockfile, so transitive dependency versions are resolved by npm at install time and are not fully frozen. CI currently uses `npm install`; a committed lockfile is still required for fully reproducible dependency installs.
+Direct dependency versions are pinned in `package.json`, and the committed `package-lock.json` was added in commit `fae6efb`. GitHub Actions run `46573931259` for `b0e2038` successfully used `npm ci`; the E2E step failed afterward, so this confirms locked installation but not a passing full CI run. Use `npm ci` for reproducible installs.
 
 ## Project guide
 - [`AGENTS.md`](AGENTS.md)

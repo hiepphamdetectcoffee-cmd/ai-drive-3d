@@ -221,6 +221,17 @@ describe('presentation state isolation and warnings', () => {
     expect(state.navigation.distanceToManeuverM).toBeLessThan(420);
   });
 
+  it('keeps displayed progress consistent with remaining distance near the route end', () => {
+    const state = runFor('S01', 284.4);
+    const remainingMeters = Math.round(state.navigation.remainingDistanceKm * 1000);
+    const displayedPercent = Math.floor(state.navigation.routeProgress * 100);
+
+    expect(remainingMeters).toBe(408);
+    expect(state.navigation.routeProgress).toBeCloseTo(1 - state.navigation.remainingDistanceKm / 4.2, 10);
+    expect(displayedPercent).toBe(90);
+    expect(displayedPercent).not.toBe(98);
+  });
+
   it('resolves a red-light warning after the simulated vehicle stops', () => {
     const state = runFor('S05', 4);
     expect(state.vehicle.speedKmh).toBe(0);

@@ -2,44 +2,38 @@
 
 ## Current state
 - Repository: `https://github.com/hiepphamdetectcoffee-cmd/ai-drive-3d`
-- Branch: `main`
-- Latest project commit: `da64873` (`Remediate Phase 01 simulation and scene`), pushed on 2026-12-01.
-- Working tree was clean before this handoff file was added.
-- GitHub Actions check `Lint, typecheck, unit, browser E2E and build` is still running for `da64873` (job `142389491381`). No result should be assumed until it finishes.
+- Shared branch/remote: `main` / `origin`; latest committed and pushed source is `b0e2038c7c881fc6facd548958f8b7a0620fa4ee`.
+- The current Phase 01 remediation changes are uncommitted in the working tree, as requested. No commit or push was made.
 - Phase 01 remains **in progress / not accepted**.
+- Keep React, Zustand, Three.js and all ten deterministic synthetic scenarios. No live traffic, geographic mapping, GPS, backend, hardware, firmware, vehicle control or Phase 02 work.
 
-## Scope and constraints
-Keep the existing React, Zustand, Three.js architecture and all ten deterministic synthetic scenarios. Work only on Phase 01 remediation and verification. Do not introduce live traffic, geographic routing, GPS, hardware, firmware, backend, vehicle control or Phase 02 work. Do not weaken tests or claim an acceptance finding is resolved without evidence.
+## Latest GitHub Actions evidence
+- Run `46573931259`, job `142391581004`, head `b0e2038`, conclusion **failure** (4m 29s job; 4m 33s run).
+- `npm ci`, Chromium/software-WebGL setup, lint, typecheck and unit tests passed. The Playwright E2E step failed; production build was skipped.
+- Three E2E tests failed: route anchoring/resource cleanup, two-minute renderer metrics, and viewport screenshot capture. The accessible log excerpt reports `Test timeout of 30000ms exceeded` during `page.screenshot` at `tests/e2e/dashboard.spec.ts:243`. The exact assertion output for the other two failures was not available in the returned log excerpt; do not represent their cause as verified.
+- The upload step succeeded for artifact `15452281746` (`phase-01-browser-evidence`, 73,425,813 bytes). Its contents/screenshots/performance JSON have not been downloaded or visually reviewed. Artifact expires 2026-12-15.
+- Lockfile `package-lock.json` was created in commit `fae6efb`; run `46573931259` skipped the bootstrap step and verified the locked `npm ci` path. The first-push bootstrap/permissions path was not revalidated by this run.
 
-## Work in `da64873`
-- Added route geometry and movement, traffic motion, warning lifecycle, arrival invariants and expanded simulation/store tests.
-- Added bounded recycled road chunks, route sampling, ribbon geometry and deduplicated Three.js resource disposal with tests.
-- Updated the dashboard, scene rendering, camera behavior, warning presentation and responsive styling.
-- Expanded Playwright coverage for scenarios, renderer behavior, viewport screenshots and simulated-time performance metrics.
-- Updated CI runner/dependency pins and evidence artifact upload; added an initial lockfile bootstrap path that is not yet verified.
-- Added interim remediation and completion reviews. They correctly leave acceptance unresolved.
+## Changes in the current working tree (not yet CI-verified)
+- Mobile warning presentation is moved into the route information card. Short-height mobile layout removes the forced 620 px minimum, keeps the document from scrolling, and uses 16 px selects to prevent browser auto-zoom.
+- Foreground Day/S08 preview checks passed visually at 393×852 and 852×393: GPS status and warning content are contained, maneuver text wraps within its card, maneuver and controls are separated, and demo controls fit. A later 589×357 check also passed visually for panel/control fit, GPS text and route warning visibility, with no page scrolling. Select zoom behavior was not verified; the browser could not inspect 357×589 or 357×540. These are manual preview observations, not Playwright results.
+- Playwright regressions cover Night/Day warning placement, mode-control/maneuver separation, 357×589 and 357×540 fit, document overflow, 16 px scale safeguards, and measured fit of all scenario option labels. E2E resource-count comparison compares repeated runs of the same scenario.
+- Performance and screenshot tests have explicit longer limits; screenshots capture the actual viewport dimensions.
+- A deterministic near-end unit case checks that 408 m remaining corresponds to 90% displayed progress on the 4.2 km S01 route, not 98%.
+- README and verification documents reflect the committed lockfile and actual latest CI result.
+- Latest preview publication succeeded for the current source, but this was a publish/build result only; it does not verify tests or runtime behavior.
 
-## Open blockers
-1. The exact original descriptions for findings **F01–F14** are not available in the repository/history reachable here. Obtain them before mapping individual findings. Do not substitute `R-01`–`R-14` from `docs/KNOWN_ISSUES.md`; that is a separate register.
-2. Mobile visual defects remain: Night warning text is occluded by the route panel; Day warning and maneuver panels overlap; short viewports scroll/cut off demo controls; selecting a scenario triggers browser zoom and clips the route panel.
-3. The latest headlight and Navigation camera changes have not had a fresh desktop visual check. An earlier inspection also reported a possible progress/remaining-distance mismatch near route end; reconcile it with fresh state/test evidence.
-4. No current CI gate has been confirmed passing. The current run must produce and review screenshots at 1280×720, 1024×600 and 1920×1080 and the performance JSON before recording those as evidence.
-5. Verify the workflow's first-push lockfile bootstrap, token permissions, branch-protection compatibility and the subsequent `npm ci` run. The bootstrap may create an additional automated commit on `main`.
-
-## Evidence already available
-- The latest FreeMilk preview build succeeded before `da64873` was pushed; this is a build result, not proof that the page or all tests pass.
-- Earlier manual review was partial: desktop at 1280×800 and phone at 393 px / 357×589. It confirmed the scene and some simulation behavior, but also found the mobile issues above. It does not satisfy the required three desktop screenshot checks.
-- CI for baseline `bd037e65b675ae246e1eac195a781c8185eafdea` failed at Playwright browser installation because Playwright 1.50.1 attempted unsupported Ubuntu 26.04 dependencies. The updated runner/version have not yet been validated by the current run.
-
-## Recommended continuation
-1. Check the existing GitHub Actions run for `da64873` once it finishes; inspect logs for actual failures and fix their causes without weakening assertions.
-2. Obtain the exact F01–F14 text, map every finding to a code change and regression test, and preserve unresolved findings as unresolved.
-3. Fix the known mobile issues, add/adjust regression checks, then publish and visually recheck the latest preview at the required sizes, including desktop camera/headlights.
-4. Review CI screenshots and performance JSON; reconcile the progress report; validate lockfile bootstrap and locked installation.
-5. Update implementation/task/review documents with the actual CI run, artifacts and final commit SHA. Mark Phase 01 complete only when every acceptance gate is backed by evidence.
+## Finding IDs and acceptance blockers
+1. The original text for **F01–F14** was not found in the repository or reachable history. Public GitHub Issues, PRs/reviews, commit messages, project/wiki/discussion pages and web search were checked; Issues and PRs are empty, Discussions/Wiki are unavailable, and GitHub code search requires sign-in. The request contains only the unfilled placeholder. `R-01`–`R-14` in `docs/KNOWN_ISSUES.md` are a separate register and were not substituted. No F-ID resolution is claimed; obtain the original text from the user.
+2. The current uncommitted fixes have no CI results. No new `npm ci`, lint, typecheck, unit, E2E/WebGL or production-build result exists for this working tree.
+3. The latest committed-source E2E run failed and the production build did not run. Artifact upload succeeded but its screenshots and performance data have not been inspected.
+4. The shared inspector could not provide the requested exact desktop sizes: its desktop preset is 1280×800, with phone presets including 393×852 and 852×393; a later 589×357 view was also available. Navigation framing at 1280×800 was clear, and after the Night spotlight intensity change to 900 the headlights appeared balanced while lane markings and the crosswalk remained readable. Exact 1280×720, 1024×600 and 1920×1080 screenshots remain unavailable; no screenshot files at those target sizes have been saved or reviewed.
+5. The S10 arrival preview showed the raised amber beacon clearing the windshield, but its cyan stem still intersects the car body. The same visual inspection showed a roadside “40” sign while the UI says `LIMIT UNKNOWN`, and the clock continues with Pause / RUNNING S10 after arrival. These are manual visual observations, not test-verified; decide whether to remediate them within Phase 01 scope.
+6. Do not mark Phase 01 accepted until original findings are mapped, all required tests/builds pass, required screenshots/performance evidence are reviewed and the blockers are resolved.
 
 ## Relevant documents
 - `docs/reviews/PHASE-01-REMEDIATION.md`
 - `docs/reviews/PHASE-01-COMPLETION.md`
 - `docs/IMPLEMENTATION_STATUS.md`
 - `docs/NEXT_TASKS.md`
+- `docs/TEST_STRATEGY.md`

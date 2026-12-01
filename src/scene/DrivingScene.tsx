@@ -306,10 +306,10 @@ const createRouteGeometry = (points: Vector2[]) => {
 
 const createDestinationMarker = () => {
   const marker = new THREE.Group();
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 3, 8), new THREE.MeshStandardMaterial({ color: 0x56d7ee, emissive: 0x167b8a, emissiveIntensity: 0.6 }));
-  stem.position.y = 1.5;
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 4, 8), new THREE.MeshStandardMaterial({ color: 0x56d7ee, emissive: 0x167b8a, emissiveIntensity: 0.6 }));
+  stem.position.y = 2;
   const beacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.9, 0), new THREE.MeshStandardMaterial({ color: 0xffc65c, emissive: 0x9b5f12, emissiveIntensity: 0.8 }));
-  beacon.position.y = 3.4;
+  beacon.position.y = 4.9;
   marker.add(stem, beacon);
   return marker;
 };
@@ -498,7 +498,7 @@ export function DrivingScene({ simulation, showRouteDuringDrive }: DrivingSceneP
           ambient.intensity = night ? 0.85 : 2.25;
           keyLight.intensity = night ? 0.65 : 3.4;
           const headlights = egoVehicle.userData.headlights as THREE.SpotLight[] | undefined;
-          headlights?.forEach((headlight) => { headlight.intensity = night ? 2400 : 0; });
+          headlights?.forEach((headlight) => { headlight.intensity = night ? 900 : 0; });
           sceneTheme = snapshot.camera.theme;
         }
 

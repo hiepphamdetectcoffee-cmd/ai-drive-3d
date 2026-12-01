@@ -3,7 +3,7 @@
 Phase 01 has a React/TypeScript application and executable quality gates. Exact commands are declared in `package.json`; CI is `.github/workflows/ci.yml`. Never report a pass without current command output or GitHub check evidence.
 
 ## Required commands
-- `npm install` — dependency installation for local development; direct dependency versions are exact-pinned.
+- `npm ci` — clean dependency installation from the committed lockfile.
 - `npm run dev` — local Vite development server.
 - `npm run lint` — ESLint.
 - `npm run typecheck` — strict TypeScript checks for app and tooling.
@@ -11,7 +11,7 @@ Phase 01 has a React/TypeScript application and executable quality gates. Exact 
 - `npm run test:e2e` — Playwright Chromium end-to-end suite; first install the browser with `npx playwright install chromium`.
 - `npm run build` — production Vite build.
 
-The repository currently has no committed `package-lock.json`. The updated workflow attempts to bootstrap and commit one on the first push to `main`, then dispatch a locked CI run. This workflow behavior and token/branch-protection permissions are unverified; do not claim reproducible installs until a generated lockfile is committed and `npm ci` passes.
+`package-lock.json` was generated and committed as `fae6efb`. CI run `46573931259` on `b0e2038` passed the locked `npm ci` install. The first-push bootstrap condition was skipped in that run; its token/branch-protection behavior is not revalidated here.
 
 ## Unit-test seams
 Test exported pure simulation operations and public Zustand-store actions, not Three.js internals.
@@ -31,11 +31,11 @@ Test exported pure simulation operations and public Zustand-store actions, not T
 - Driving/Navigation/Overview and day/night changes update presentation while preserving paused simulation state.
 - Warning display and assistant disconnected/demo state remain explicit.
 - Test fullscreen state without requiring browser permission; browser fullscreen remains best-effort.
-- At 1280×720, 1024×600 and 1920×1080, assert essential elements fit and capture screenshots. Visual review of actual screenshots is a separate recorded check.
+- At 1280×720, 1024×600 and 1920×1080, assert essential elements fit and capture screenshots. Responsive regression coverage checks warning placement, mode controls not covering maneuver content, fit at phone and short-landscape dimensions, Day GPS text staying within its card, all scenario labels fitting the select, and no browser zoom. Visual review of actual screenshots is a separate recorded check.
 - Collect browser console and page errors and fail on unexpected errors.
 
 ## GitHub Actions quality gates
-On pushes and pull requests: install dependencies, lint, typecheck, unit tests, install/run Chromium Playwright E2E, production build; upload Playwright reports and viewport screenshots even on test failure where possible. Node and direct dependency versions are pinned. Until the npm lockfile is committed, transitive dependency resolution is not fully reproducible. CI software-WebGL proves functional renderer startup only; it is not an FPS benchmark.
+On pushes and pull requests, CI installs dependencies, runs lint, typecheck, unit tests, Chromium/WebGL Playwright E2E and production build, then uploads browser evidence where possible. For run `46573931259` on `b0e2038`, `npm ci`, Chromium install, lint, typecheck and unit tests passed; Playwright E2E failed, so production build was skipped. The evidence artifact uploaded, but its contents have not been visually reviewed. CI software-WebGL proves functional renderer behavior only; it is not a device FPS benchmark.
 
 ## Performance and visual claims
 60 FPS desktop and 30 FPS lower-power are targets, not results. Measure only with named device/browser, scene load, warm/cold cache, duration and frame-time method. Screenshots establish only visual state at the captured viewport and do not prove performance, geographic accuracy, road safety or live data.

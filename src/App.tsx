@@ -10,6 +10,19 @@ const modeOptions: { id: VisualizationMode; label: string }[] = [
   { id: 'overview', label: 'Overview' },
 ];
 
+const scenarioSelectLabels: Record<string, string> = {
+  S01: 'Cruise',
+  S02: 'Turn',
+  S03: 'Slow lead',
+  S04: 'Moto',
+  S05: 'Red light',
+  S06: 'Limit sign',
+  S07: 'Over limit',
+  S08: 'GPS loss',
+  S09: 'Off route',
+  S10: 'Arrival',
+};
+
 const formatDistance = (kilometres: number) => kilometres < 1
   ? `${Math.max(0, Math.round(kilometres * 1000))} m`
   : `${kilometres.toFixed(1)} km`;
@@ -123,12 +136,6 @@ export default function App() {
           </div>
           <div className="instrument-divider" />
           <div className="status-caption">VEHICLE DATA <b>SIMULATED</b></div>
-          {currentWarning && (
-            <div className={`warning-strip severity-${currentWarning.severity}`} role="status" aria-live="polite">
-              <span className="warning-symbol" aria-hidden="true">!</span>
-              <span><b>{currentWarning.severity.toUpperCase()} · SIMULATION</b><small>{currentWarning.message}</small></span>
-            </div>
-          )}
         </section>
 
         <section className="route-panel" aria-label="Route and destination information">
@@ -143,6 +150,12 @@ export default function App() {
             <span style={{ width: `${routeProgressPercent}%` }} />
           </div>
           <div className="route-footer"><span>{simulation.navigation.status.replace('_', ' ')}</span><span>{routeProgressPercent}% COMPLETE</span></div>
+          {currentWarning && (
+            <div className={`warning-strip severity-${currentWarning.severity}`} role="status" aria-live="polite">
+              <span className="warning-symbol" aria-hidden="true">!</span>
+              <span><b>{currentWarning.severity.toUpperCase()} · SIMULATION</b><small>{currentWarning.message}</small></span>
+            </div>
+          )}
           <div className="copilot-divider" />
           <div className="copilot-head"><span className="copilot-orbit" aria-hidden="true"><i /></span><div><b>AI COPILOT</b><span>DISCONNECTED · DEMO ONLY</span></div></div>
           <p className="copilot-copy">{copilotExpanded ? `Demo: ${simulation.events.at(-1)?.label ?? 'Route information is simulated for this scenario.'}` : 'No microphone or AI service connected.'}</p>
@@ -153,7 +166,7 @@ export default function App() {
 
         <section className="maneuver-panel" aria-label="Next maneuver">
           <span className="maneuver-arrow" aria-hidden="true">{maneuverGlyph(simulation.navigation.nextManeuver)}</span>
-          <div><span className="eyebrow">NEXT MANEUVER <b>SIMULATION</b></span><strong>{simulation.navigation.nextManeuver}</strong><small>{Math.round(simulation.navigation.distanceToManeuverM)} m ahead · illustrative route</small></div>
+          <div><span className="eyebrow"><span>NEXT MANEUVER</span><b>SIMULATION</b></span><strong>{simulation.navigation.nextManeuver}</strong><small>{Math.round(simulation.navigation.distanceToManeuverM)} m ahead · illustrative route</small></div>
         </section>
 
         <nav className="mode-controls" aria-label="Visualization mode">
@@ -177,7 +190,7 @@ export default function App() {
         <label className="scenario-control">
           <span>SCENARIO</span>
           <select aria-label="Simulation scenario" value={simulation.scenario.id} onChange={(event) => chooseScenario(event.target.value as typeof simulation.scenario.id)}>
-            {SCENARIOS.map((scenario) => <option key={scenario.id} value={scenario.id}>{scenario.id} · {scenario.title}</option>)}
+            {SCENARIOS.map((scenario) => <option key={scenario.id} value={scenario.id} title={scenario.title}>{scenario.id} · {scenarioSelectLabels[scenario.id] ?? scenario.title}</option>)}
           </select>
         </label>
         <div className="playback-controls">
