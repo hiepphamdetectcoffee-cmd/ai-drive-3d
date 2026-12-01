@@ -23,7 +23,7 @@ npm run build
 E2E screenshots are written to `docs/evidence/` when tests run. GitHub Actions runs install, lint, typecheck, unit tests, Playwright E2E and production build; see `.github/workflows/ci.yml`.
 
 ## Dependency note
-Direct dependency versions are pinned in `package.json`, and the committed `package-lock.json` was added in commit `fae6efb`. GitHub Actions run `46573931259` for `b0e2038` successfully used `npm ci`; the E2E step failed afterward, so this confirms locked installation but not a passing full CI run. Use `npm ci` for reproducible installs.
+Direct dependency versions are pinned in `package.json`, and the committed `package-lock.json` was added in commit `fae6efb`. GitHub Actions run `46628975750` (branch `fix/phase01-e2e-ci`, commit `8696596`) passed every gate: `npm ci`, lint, typecheck, unit tests, Playwright E2E and production build. Use `npm ci` for reproducible installs.
 
 ## Project guide
 - [`AGENTS.md`](AGENTS.md)

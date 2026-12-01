@@ -37,10 +37,10 @@ Statuses are synchronized with [`task-status.json`](task-status.json). Phase 01 
 - **Scope:** Vite/React/strict TypeScript, Tailwind, Zustand, lint, unit/E2E test tooling, build, GitHub Actions, dashboard shell, design tokens, day/night, primary navigation info, fullscreen, assistant demo panel.
 - **Dependencies:** T00-02, T01-00.
 - **Acceptance criteria:** commands `dev`, `lint`, `typecheck`, `test`, `test:e2e`, `build` exist; CI invokes all required gates; layout follows `UI-DESIGN-SYSTEM.md`; no paid services or backend.
-- **Implementation notes:** direct package versions are exact-pinned and no remote assets are used. `package-lock.json` was generated in `fae6efb`; CI run `46573931259` on `b0e2038` used the `npm ci` branch. The bootstrap condition was skipped in that run.
-- **Test evidence:** the run passed `npm ci`, Chromium setup, lint, typecheck and unit tests. Playwright E2E failed; the production build was skipped. The artifact uploaded, but its screenshot/performance contents were not reviewed.
+- **Implementation notes:** direct package versions are exact-pinned and no remote assets are used. `package-lock.json` was generated in `fae6efb`; the bootstrap step stays skipped once the lockfile exists. The short-height desktop topbar is 49 px so the 48 px Settings touch target fits; the mobile demo-bar grid gives the scenario select the free width.
+- **Test evidence:** CI run `46628975750` on `8696596` (branch `fix/phase01-e2e-ci`) passed every gate: locked `npm ci`, lint, typecheck, 30 unit tests, 9/9 Playwright E2E with no retries, and production build.
 - **Status:** in_progress.
-- **Remaining issues:** three E2E tests failed on the prior committed source; remediation fixes are now pushed in `d9cfb5f`, but no CI checks had reported for that commit when queried. Confirm the lockfile bootstrap permissions/branch-protection behavior separately.
+- **Remaining issues:** merge `fix/phase01-e2e-ci` to `main` and confirm push CI. The lockfile bootstrap token/branch-protection path has still not been exercised.
 
 ## T01-02 — Renderer-independent simulation core (Task C)
 - **Objective:** implement typed state, deterministic engine and all ten scenario fixtures.
@@ -48,9 +48,9 @@ Statuses are synchronized with [`task-status.json`](task-status.json). Phase 01 
 - **Dependencies:** T01-01.
 - **Acceptance criteria:** S01–S10 replay identically for fixed deltas; controls work; mode/theme/fullscreen actions preserve simulation state; GPS-loss/deviation/arrival and warning priority/dedup are tested.
 - **Implementation notes:** pure domain modules and explicit store actions; no renderer or wall-clock logic in domain.
-- **Test evidence:** on `b0e2038`, CI unit tests passed and cover all ten scenarios, warning lifecycle, route behavior and arrival. A new near-end assertion checks the 408 m / 90% consistency; it is unrun pending CI for the current working tree.
+- **Test evidence:** CI run `46628975750` on `8696596` (branch `fix/phase01-e2e-ci`) passed every gate: locked `npm ci`, lint, typecheck, 30 unit tests, 9/9 Playwright E2E with no retries, and production build; unit tests cover all ten scenarios, warning lifecycle, route behavior, arrival invariants and the 408 m / 90% near-end case.
 - **Status:** in_progress.
-- **Remaining issues:** exact F01–F14 mapping awaits the original finding text; scenario thresholds are synthetic UX values, not driving guidance.
+- **Remaining issues:** exact F01–F14 mapping awaits the original finding text; scenario thresholds are synthetic UX values, not driving guidance. Product decision pending: after S10 arrival the clock stays RUNNING while position and speed stay frozen.
 
 ## T01-03 — Actual Three.js scene and distinct visual modes (Tasks D+E+F)
 - **Objective:** render original synthetic 3D driving/city environments sourced from simulation snapshots.
@@ -58,9 +58,9 @@ Statuses are synchronized with [`task-status.json`](task-status.json). Phase 01 
 - **Dependencies:** T01-02.
 - **Acceptance criteria:** real WebGLRenderer and perspective camera initialize; world objects use real 3D geometry; movement/heading/intersection/traffic respond to ticks; Driving and Navigation modes are distinct; mode switch retains domain state; cleanup and WebGL error path work.
 - **Implementation notes:** no asset/model download; reuse scene objects; not georeferenced, no MapLibre until Phase 02.
-- **Test evidence:** CI run `46573931259` on `b0e2038` had E2E failures in route/resource cleanup, two-minute renderer metrics and viewport screenshot capture. The accessible log excerpt reports a 30-second `page.screenshot` timeout; run artifacts uploaded but are not available for visual review. Manual preview inspection at 1280×800 found Navigation framing clear and Night headlights balanced at intensity 900, with lane markings/crosswalk readable. Exact screenshots at 1280×720, 1024×600 and 1920×1080 still require capture and review.
+- **Test evidence:** CI run `46628975750` on `8696596` (branch `fix/phase01-e2e-ci`) passed every gate: locked `npm ci`, lint, typecheck, 30 unit tests, 9/9 Playwright E2E with no retries, and production build. The 120 s S01 run kept 375 scene-referenced geometries, 302 GPU geometries from the 30 s warm-up sample to 126.6 s, 2 textures, 447 scene objects, 8 recycled chunks (96 m behind / 240 m ahead) and a fixed route anchor. The earlier 248→302 delta was lazy first-draw GPU upload, not a leak. SwiftShader software WebGL averaged 7.6 FPS (p95 245.1 ms); this is not device performance. The S10 destination pin is now 8.6 m from the stopped vehicle, checked by an E2E clearance assertion and a local visual check at 1280×720.
 - **Status:** in_progress.
-- **Remaining issues:** current responsive and timeout/resource-test changes are unverified until CI. S10 arrival visuals also need triage: cyan destination stem crosses the car body, roadside “40” appears with `LIMIT UNKNOWN`, and the simulation remains RUNNING after arrival. Do not claim screenshot/artifact acceptance or device FPS.
+- **Remaining issues:** screenshots in artifact `15478441525` still need visual review. No device FPS claim. The earlier note about a roadside “40” sign with `LIMIT UNKNOWN` at S10 was not reproduced: the UI shows `40 · SIMULATED`.
 
 ## T01-04 — Warnings, copilot demo and end-to-end quality (Tasks G+H)
 - **Objective:** verify user-visible simulated events and ship evidence-backed Phase 01.
@@ -68,9 +68,9 @@ Statuses are synchronized with [`task-status.json`](task-status.json). Phase 01 
 - **Dependencies:** T01-01, T01-02, T01-03.
 - **Acceptance criteria:** all ten scenarios and warning cases are discoverable; simulation labels are explicit; Playwright suite asserts actual scene state changes; lint/typecheck/unit/E2E/build pass; screenshots are inspected and recorded; no Phase 02 files/services are added.
 - **Implementation notes:** screenshot files are test outputs/artifacts; avoid committing transient reports unless requested.
-- **Test evidence:** latest completed committed-source check is GitHub Actions run `46573931259` on `b0e2038`: locked install, lint, typecheck and unit tests passed; E2E failed and production build was skipped. The run uploaded artifact `15452281746` (contents not reviewed). No checks had reported for pushed remediation commit `d9cfb5f` when queried. Manual Day/S08 foreground checks visually passed at 852×393, 393×852 and 589×357 for warning/GPS visibility, panel separation and fit; the 589×357 view had no page scrolling. Select zoom was not verified. Mobile regressions, scenario-specific geometry checks, longer performance/screenshot timeouts and the 408 m progress regression remain unrun.
+- **Test evidence:** CI run `46628975750` on `8696596` (branch `fix/phase01-e2e-ci`) passed every gate: locked `npm ci`, lint, typecheck, 30 unit tests, 9/9 Playwright E2E with no retries, and production build. The viewport test captured 8 visual states at 1280×720, 1024×600 and 1920×1080 with fit checks passing; artifact `15478441525` uploaded (expires 2026-12-15), but its screenshots have not yet been visually reviewed. The artifact download host is blocked in the agent environment.
 - **Status:** in_progress.
-- **Remaining issues:** original F01–F14 text is unavailable and must be supplied; do not map or claim any F-ID resolved. The shared browser cannot emulate the exact 1280×720, 1024×600 or 1920×1080 screenshots. Navigation framing/headlights were inspected at 1280×800 only and looked clear/balanced; obtain exact target-size evidence. S10 arrival still shows a cyan stem intersecting the car, a roadside “40” with `LIMIT UNKNOWN`, and RUNNING state after arrival. Verify all current changes in CI and review generated screenshots/performance evidence. Acceptance remains unresolved.
+- **Remaining issues:** original F01–F14 text is unavailable and must be supplied; do not map or claim any F-ID resolved. Review the CI screenshots, decide the S10 post-arrival clock behavior, and merge the branch to `main` with passing push CI. Acceptance remains unresolved.
 
 ## T02-01 — Map/tile source and licensing gate
 - **Objective:** select approved geographic data, vector tile archive/style and attribution for Hanoi.

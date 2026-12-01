@@ -2,29 +2,33 @@
 
 ## Overall
 - **Phase 00:** research baseline and documentation remediation remain recorded in `docs/reviews/PHASE-00-REMEDIATION.md`.
-- **Phase 01:** implementation and remediation remain in progress; acceptance is **not complete**.
+- **Phase 01:** implementation and remediation remain in progress; acceptance is **not complete**. All automated quality gates now pass in CI (see below).
 - **Phase 02:** not started and out of scope.
-- **Latest shared source:** `main` at `d9cfb5f` (`Apply Phase 01 responsive remediation`), pushed to `origin`.
+- **Latest source:** branch `fix/phase01-e2e-ci` at `8696596` (on top of `main` at `008946c`). Not yet merged to `main`.
 
-## Remediation in pushed commit
-- Moved active warnings into the route panel and added responsive behavior for mobile warning placement, short viewports, and 16 px scenario controls intended to prevent mobile browser zoom.
-- Manual foreground Day/S08 checks visually passed at 852×393 and 393×852: GPS status and warning fit their cards, maneuver text wraps, maneuver and controls are separated, and the compact landscape demo row fits. A later 589×357 check also showed the panels/controls fitting, GPS text and route warning visible, and no page scrolling. Select zoom was not verified. The inspector could not provide 357×589 or 357×540, and the requested exact desktop sizes remain unavailable. These are visual observations, not automated test results.
-- Added Playwright checks for mobile warning placement, mode-control/maneuver separation, 357×589 and 357×540 viewport fit, document scrolling, all option labels fitting their select, and zoom safeguards.
-- Corrected the geometry-resource regression to compare repeat counts within each scenario; extended the performance/screenshot test timeouts without reducing assertions.
-- Added a deterministic near-end unit case: on the 4.2 km S01 route, 408 m remaining corresponds to 90% complete, not 98%.
-- Latest preview publication succeeded for this source; this is not evidence that tests or runtime behavior pass. Commit `d9cfb5f` is pushed, but no CI checks had reported for it when queried.
+## Latest GitHub Actions verification — all gates pass
+- Run `46628975750`, commit `8696596` (`fix/phase01-e2e-ci`, workflow_dispatch): **success**. Locked `npm ci`, Chromium/software-WebGL setup, lint, typecheck, unit (30 tests), Playwright E2E (**9/9 passed on the first attempt, no retries**) and production build all passed. Artifact `phase-01-browser-evidence` id `15478441525` (8,826,416 bytes, expires 2026-12-15) uploaded.
+- Run `46628072484`, commit `bcbe1dc` (same branch): **success** with the same gates, before the S10 marker change.
+- Previous `main` run `46601239443` on `008946c` **failed** with three E2E failures; their root causes and fixes are below.
 
-## Latest completed GitHub Actions verification
-- Run `46573931259`, job `142391581004`, commit `b0e2038c7c881fc6facd548958f8b7a0620fa4ee`: **failed**. No checks had reported yet for pushed commit `d9cfb5f` when queried.
-- Passed: locked `npm ci`, Chromium/software-WebGL setup, lint, typecheck and unit tests.
-- Failed: Playwright E2E. Three tests failed: route anchoring/resource cleanup, two-minute renderer metrics and target-viewport screenshot capture. The accessible log excerpt gives the screenshot failure as `Test timeout of 30000ms exceeded` at `tests/e2e/dashboard.spec.ts:243`; detailed assertion messages for the other two failures were not available in the returned excerpt.
-- Production build: **skipped** after the E2E failure.
-- Artifact upload: succeeded for `phase-01-browser-evidence` (artifact `15452281746`, 73,425,813 bytes). Its screenshots and performance JSON have not been reviewed; the artifact is access-gated and expires 2026-12-15.
-- `package-lock.json` exists, was generated in `fae6efb`, and `npm ci` passed on the latest CI run. The lockfile bootstrap step was skipped in run `46573931259`; that run does not reverify its token/branch-protection behavior.
+## Fixes in `fix/phase01-e2e-ci`
+1. **`.settings-button top edge at 1024x600` = −0.5.** Root cause: in the short-height desktop layout (≥761 px wide, ≤620 px tall) the topbar was 48 px `border-box` with a 1 px bottom border (47 px content), while the Settings button keeps the mandatory 48 px touch target, so it overflowed by 1 px and centred at −0.5. Fix: that topbar is now 49 px. Verified at 1280×720, 1024×600 and 1920×1080 for all checked panels.
+2. **Mobile scenario option labels did not fit at 357 px.** Measured: widest label 117 px; select 166 px wide minus 59 px reserved (padding + arrow) = 107 px. Root cause: the mobile demo-bar grid `1fr auto 1fr` gave the scenario select only half the row. Fix: `minmax(0, 1fr) auto auto`, so the select takes the free width.
+3. **Geometry count 248 → 302 during the 120 s run.** Root cause: `renderer.info.memory.geometries` only counts geometries already uploaded to the GPU; Three.js uploads on first draw, so recycled chunk slots that start off-screen or hidden upload once during the first traversal. Measured (local diagnostic): GPU count 302 and scene-referenced count 375 were constant from 14 s to 113 s simulated, so this was not a leak. Fix: the renderer exposes `data-scene-geometry-count`. The test now requires a constant scene-referenced count from start to end, constant GPU geometry/texture counts from a 30 s post-warm-up sample to 120 s, and GPU ≤ scene-referenced geometries. No assertion was removed.
+4. **S10 destination stem intersected the car (manual observation, now fixed).** The marker sat on the route endpoint where the vehicle stops. It now stands on the right kerb, 8.6 m from the endpoint (beyond the 7.1 m edge line). The arrival E2E asserts more than 6 m clearance; local visual check at 1280×720 confirmed the pin is clear of the car.
 
-## Finding IDs and blockers
-- Exact original descriptions for **F01–F14** remain unavailable. Local project/history search and reachable public GitHub issues, PRs/reviews, commit messages and other public pages found no source; code search is sign-in gated. The user supplied only the placeholder. `R-01`–`R-14` are separate and were not substituted. No finding ID is claimed resolved.
-- Pushed commit `d9cfb5f` has no `npm ci`, lint, typecheck, unit, Playwright/WebGL, build or artifact result yet.
-- Latest manual preview checks include 589×357 Day/S08, 852×393 and 393×852 Day/S08. At 1280×800 Night/Navigation, framing was clear and the 900-intensity headlights appeared balanced; lane markings and crosswalk remained readable. Exact 1280×720, 1024×600 and 1920×1080 screenshots/review remain required and unavailable. No screenshot files at those requested sizes have been saved or reviewed.
-- S10 arrival visual observations remain open for triage: the amber beacon clears the windshield but its cyan stem intersects the car body; a roadside “40” sign appeared while the UI stated `LIMIT UNKNOWN`; and the clock continued with Pause / RUNNING S10 after arrival. These are not CI-verified.
-- Do not accept Phase 01 until F01–F14 are mapped to their original text and every acceptance gate has evidence. No real traffic, geospatial mapping, GPS, backend, hardware, firmware, vehicle control or Phase 02 work is included.
+## Performance evidence (CI run `46628975750`, SwiftShader software WebGL, GitHub ubuntu-24.04, Chromium 159.0.8154.6)
+- Initial: GPU geometries 248, scene geometries 375, textures 2, scene objects 447, first chunk −2.
+- After 30 simulated s: GPU geometries 302, textures 2.
+- After 126.6 simulated s: GPU geometries 302, scene geometries 375, textures 2, scene objects 447, 8 active road chunks (96 m behind / 240 m ahead), chunks 33–40, route anchor unchanged, 218 draw calls, average 7.6 FPS, p95 frame time 245.1 ms.
+- The FPS figures come from a CPU software renderer on a CI runner. They are **not** device performance evidence, and no frame-rate target is claimed.
+
+## Corrected observation
+- The earlier S10 note "roadside 40 sign while UI says `LIMIT UNKNOWN`" was **not reproduced**. At S10 arrival (1280×720, 4×), the UI shows `40 · LIMIT SIMULATED` and the sign data reports `40`, matching the fixture's `speedLimitKmh: 40`.
+
+## Open blockers for Phase 01 acceptance
+- Exact original descriptions for **F01–F14** remain unavailable. `R-01`–`R-14` are separate and were not substituted. No finding ID is claimed resolved.
+- Screenshots in artifact `15478441525` have not been visually reviewed. In the agent environment, the artifact's blob-storage download host is blocked by network policy. Review the screenshots from the GitHub run page.
+- **Product decision needed:** after S10 arrival the clock keeps `RUNNING` (elapsed time advances while position and speed stay frozen; covered by the domain terminal-invariant test). Decide whether arrival should stop or pause the clock.
+- `fix/phase01-e2e-ci` must be merged to `main` and pass the push-triggered CI there.
+- No real traffic, geospatial mapping, GPS, backend, hardware, firmware, vehicle control or Phase 02 work is included.
