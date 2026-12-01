@@ -228,7 +228,7 @@ export default function App() {
               <b>VIEW SETTINGS</b>
               <label><input type="checkbox" checked={showRouteDuringDrive} onChange={(event) => setShowRouteDuringDrive(event.target.checked)} /><span>Show route in Driving mode</span></label>
               <p>{hanoi
-                ? 'Map data © OpenStreetMap contributors (ODbL). Vehicle, GPS fixes and timing are simulated. No live data is connected.'
+                ? 'Map data © OpenStreetMap contributors (ODbL). The map only shows about 2 km around the vehicle\'s GPS position. Vehicle, GPS fixes and timing are simulated. No live data is connected.'
                 : 'Roads, speed and traffic are synthetic. No live data is connected.'}</p>
             </div>
           </div>

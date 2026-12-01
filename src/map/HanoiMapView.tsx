@@ -8,6 +8,7 @@ import { Protocol } from 'pmtiles';
 import type { GeoPlaybackState } from '../domain/geoPlayback';
 import { H01_ROUTE } from '../domain/geoPlayback';
 import type { Theme, VisualizationMode } from '../domain/types';
+import { LOCAL_VIEW, localViewBounds, shouldRecenterLocalView } from './localView';
 import { selectMapArchive } from './mapArchive';
 import type { MapArchive } from './mapArchive';
 import { buildHanoiStyle, isHostedGlyphRange } from './mapStyle';
@@ -93,16 +94,26 @@ export default function HanoiMapView({ playback, mode, theme }: HanoiMapViewProp
     archiveRef.current = archive;
     appliedThemeRef.current = themeRef.current;
     host.dataset.mapCoverage = archive.id;
-    host.dataset.mapMinZoom = String(archive.minZoom);
-    const [[west, south], [east, north]] = archive.bounds;
+    host.dataset.archiveMinZoom = String(archive.minZoom);
+    // Only the area around the GPS position is viewable (never the whole country). Until the first fix,
+    // the window sits on the start of the route, where the vehicle will appear.
+    let viewAnchor = { lng: H01_ROUTE.points[0].lng, lat: H01_ROUTE.points[0].lat };
+    const viewMinZoom = Math.max(archive.minZoom, LOCAL_VIEW.minZoom);
+    const recordViewWindow = () => {
+      host.dataset.viewMinZoom = String(viewMinZoom);
+      host.dataset.viewRadiusM = String(LOCAL_VIEW.radiusM);
+      host.dataset.viewAnchorLng = viewAnchor.lng.toFixed(6);
+      host.dataset.viewAnchorLat = viewAnchor.lat.toFixed(6);
+    };
+    recordViewWindow();
     try {
       map = new maplibregl.Map({
         container: host,
         style: buildHanoiStyle({ archiveUrl: `${window.location.origin}${archive.path}`, theme: appliedThemeRef.current, route: H01_ROUTE.points }),
         bounds: routeBounds(),
         fitBoundsOptions: { padding: 60 },
-        maxBounds: [[west - 0.5, south - 0.5], [east + 0.5, north + 0.5]],
-        minZoom: archive.minZoom,
+        maxBounds: localViewBounds(viewAnchor),
+        minZoom: viewMinZoom,
         maxZoom: 19.5,
         maxPitch: 75,
         attributionControl: false,
@@ -169,6 +180,11 @@ export default function HanoiMapView({ playback, mode, theme }: HanoiMapViewProp
         const delta = ((fix.heading_deg - rendered.heading + 540) % 360) - 180;
         rendered.heading = (rendered.heading + delta * blend + 360) % 360;
       }
+      if (rendered && shouldRecenterLocalView(viewAnchor, rendered)) {
+        viewAnchor = { lng: rendered.lng, lat: rendered.lat };
+        map.setMaxBounds(localViewBounds(viewAnchor));
+        recordViewWindow();
+      }
       const current = snapshot.freshness === 'current';
       layerRef.current?.setPose(rendered ? { lng: rendered.lng, lat: rendered.lat, headingDeg: rendered.heading, current } : null);
 
@@ -195,6 +211,8 @@ export default function HanoiMapView({ playback, mode, theme }: HanoiMapViewProp
       host.dataset.cameraPitch = map.getPitch().toFixed(1);
       host.dataset.cameraBearing = map.getBearing().toFixed(1);
       host.dataset.cameraZoom = map.getZoom().toFixed(2);
+      host.dataset.cameraCenterLng = map.getCenter().lng.toFixed(6);
+      host.dataset.cameraCenterLat = map.getCenter().lat.toFixed(6);
       animationFrame = window.requestAnimationFrame(animate);
     };
     animationFrame = window.requestAnimationFrame(animate);

@@ -134,7 +134,7 @@ test('H01 serves the map archive this environment is expected to have', async ({
   const map = await openHanoiMap(page);
   await expect(map).toHaveAttribute('data-map-coverage', expected!);
   if (expected !== 'vietnam') return;
-  await expect(map).toHaveAttribute('data-map-min-zoom', '5');
+  await expect(map).toHaveAttribute('data-archive-min-zoom', '5');
   // PMTiles v3 header: bounds are little-endian int32 degrees × 1e7 at byte offsets 102, 106, 110 and 114.
   const [west, south, east, north] = await page.evaluate(async () => {
     const response = await fetch('/maps/vietnam-20261130.pmtiles', { headers: { Range: 'bytes=0-126' } });
@@ -145,6 +145,43 @@ test('H01 serves the map archive this environment is expected to have', async ({
   expect(south).toBeLessThan(8.6); // Đất Mũi, Cà Mau
   expect(west).toBeLessThan(102.15); // A Pa Chải, Điện Biên
   expect(east).toBeGreaterThan(117); // Trường Sa
+});
+
+test('H01 only shows the area around the GPS position: no zooming out to the country, no panning away', async ({ page }) => {
+  test.setTimeout(90_000);
+  const map = await openHanoiMap(page);
+  await expect(map).toHaveAttribute('data-view-min-zoom', '15');
+  await expect(map).toHaveAttribute('data-view-radius-m', '2000');
+  await page.getByRole('button', { name: 'Overview', exact: true }).click();
+  const canvas = page.locator('.map-shell canvas.maplibregl-canvas');
+  const box = (await canvas.boundingBox())!;
+  const centreX = box.x + box.width / 2;
+  const centreY = box.y + box.height / 2;
+  for (let step = 0; step < 12; step += 1) {
+    await page.mouse.move(centreX, centreY);
+    await page.mouse.wheel(0, 800);
+    await page.waitForTimeout(150);
+  }
+  await expect.poll(async () => Number(await map.getAttribute('data-camera-zoom'))).toBeGreaterThanOrEqual(15);
+  await page.waitForTimeout(500);
+  expect(Number(await map.getAttribute('data-camera-zoom'))).toBeGreaterThanOrEqual(15);
+
+  // Try to drag the map far east (towards the sea); the centre must stay within the 2 km window.
+  for (let step = 0; step < 4; step += 1) {
+    await page.mouse.move(centreX + 400, centreY);
+    await page.mouse.down();
+    await page.mouse.move(centreX - 400, centreY, { steps: 3 });
+    await page.mouse.up();
+  }
+  await page.waitForTimeout(500);
+  const centre = await map.evaluate((node) => {
+    const element = node as HTMLElement;
+    return { anchorLng: Number(element.dataset.viewAnchorLng), anchorLat: Number(element.dataset.viewAnchorLat), lng: Number(element.dataset.cameraCenterLng), lat: Number(element.dataset.cameraCenterLat) };
+  });
+  const eastM = (centre.lng - centre.anchorLng) * 111_195 * Math.cos((centre.anchorLat * Math.PI) / 180);
+  const northM = (centre.lat - centre.anchorLat) * 111_195;
+  expect(Math.abs(eastM)).toBeLessThanOrEqual(2000);
+  expect(Math.abs(northM)).toBeLessThanOrEqual(2000);
 });
 
 test('leaving H01 removes the map and the synthetic scene resumes', async ({ page }) => {

@@ -79,6 +79,12 @@ This file records rationale and status. The Phase 00 architecture is accepted. N
 **Reason:** Implements the ARCHITECTURE telemetry contract so stale or lost data is never shown as a current position, ahead of any network adapter.  
 **Trade-off:** Thresholds are UX defaults for 1 Hz simulated fixes, not validated against real receivers. Network transport, authentication and replay protection remain future work (R-12).
 
+## ADR-014 — The map is only viewable around the GPS position
+**Status:** ACCEPTED BY USER REQUEST (2026-12-01).  
+**Decision:** The map never shows the whole country. The camera is limited to a 2 km half-width window around the vehicle's last GPS fix (before the first fix: the route start) and to zoom ≥ 15; the window follows the vehicle after it moves more than 250 m and stays on the last fix during GPS loss (`src/map/localView.ts`).  
+**Reason:** Hoàng Sa and Trường Sa labels in OSM data are sensitive (R-17); a navigation view only needs the surroundings of the vehicle.  
+**Trade-off:** No country or city overview. The archive file itself still contains the archipelagos; excluding them from the extract is a separate option.
+
 ## ADR-011 — Phase 01 includes runnable quality gates and viewport evidence
 **Status:** ACCEPTED BY USER REQUEST.  
 **Decision:** Define npm scripts for dev/lint/typecheck/unit/E2E/build and a GitHub Actions workflow; Playwright exercises renderer behavior and captures the three required target viewports.  
