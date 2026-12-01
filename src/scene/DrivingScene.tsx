@@ -304,6 +304,9 @@ const createRouteGeometry = (points: Vector2[]) => {
   return new THREE.TubeGeometry(curve, Math.max(32, points.length * 2), 0.12, 7, false);
 };
 
+// Road half-width is 7.5 m; the pin stands just beyond the 7.1 m edge line.
+const DESTINATION_MARKER_KERB_OFFSET_M = 8.6;
+
 const createDestinationMarker = () => {
   const marker = new THREE.Group();
   const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 4, 8), new THREE.MeshStandardMaterial({ color: 0x56d7ee, emissive: 0x167b8a, emissiveIntensity: 0.6 }));
@@ -513,7 +516,14 @@ export function DrivingScene({ simulation, showRouteDuringDrive }: DrivingSceneP
           route.geometry = createRouteGeometry(snapshot.navigation.routePoints);
           routeLengthMeters = getRouteLengthM(snapshot.navigation.routePoints);
           const destination = sampleRouteAtDistance(snapshot.navigation.routePoints, routeLengthMeters);
-          destinationMarker.position.set(destination.x, 0, destination.z);
+          // Stand the pin on the right kerb so it never grows out of the vehicle stopped at the endpoint.
+          destinationMarker.position.set(
+            destination.x + Math.cos(destination.headingRad) * DESTINATION_MARKER_KERB_OFFSET_M,
+            0,
+            destination.z + Math.sin(destination.headingRad) * DESTINATION_MARKER_KERB_OFFSET_M,
+          );
+          renderer.domElement.dataset.destinationMarkerX = destinationMarker.position.x.toFixed(3);
+          renderer.domElement.dataset.destinationMarkerZ = destinationMarker.position.z.toFixed(3);
           roadChunks.forEach((chunk) => { chunk.index = null; });
           renderedRouteIndex = Number.NaN;
           renderedPoseReady = false;

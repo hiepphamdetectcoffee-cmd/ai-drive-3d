@@ -140,6 +140,12 @@ test('turn, deviation, warning lifecycle, GPS staleness and terminal arrival are
   await expect(canvas).toHaveAttribute('data-ego-z', destinationZ ?? '');
   await page.getByRole('button', { name: 'Overview', exact: true }).click();
   await expect(canvas).toHaveAttribute('data-destination-marker-visible', 'true');
+  // The destination pin stands at the kerb, clear of the stopped vehicle body (half-width 0.91 m).
+  const markerClearanceM = Math.hypot(
+    Number(await canvas.getAttribute('data-destination-marker-x')) - Number(destinationX),
+    Number(await canvas.getAttribute('data-destination-marker-z')) - Number(destinationZ),
+  );
+  expect(markerClearanceM).toBeGreaterThan(6);
 });
 
 test('keeps the route anchored, preserves modes and cleans up scenario resources', async ({ page }) => {
@@ -448,6 +454,8 @@ test('S01 maintains a bounded continuous road and records two-minute renderer me
   mkdirSync('docs/evidence', { recursive: true });
   const evidence = JSON.stringify({ initial, after30SimulatedSeconds: warm, after120SimulatedSeconds: metrics }, null, 2);
   writeFileSync('docs/evidence/phase01-performance-120s.json', evidence);
+  // Also emitted to the job log so the measurements are readable without downloading the artifact.
+  console.log(`PHASE01_PERFORMANCE_EVIDENCE ${JSON.stringify({ initial, after30SimulatedSeconds: warm, after120SimulatedSeconds: metrics })}`);
   await testInfo.attach('phase01-performance-120s.json', { body: Buffer.from(evidence), contentType: 'application/json' });
 });
 
