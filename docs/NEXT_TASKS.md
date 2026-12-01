@@ -75,32 +75,32 @@ Statuses are synchronized with [`task-status.json`](task-status.json). Phase 01 
 ## T02-01 — Map/tile source and licensing gate
 - **Objective:** select approved geographic data, vector tile archive/style and attribution for Hanoi.
 - **Scope:** primary-source license review, source freshness/build process, self-host/range/CORS requirements and browser compatibility.
-- **Dependencies:** T01-04; no work in this task during current request.
+- **Dependencies:** T01-04 (Phase 02 approved by the user on 2026-12-01).
 - **Acceptance criteria:** chosen data/style licenses and notices documented; authoritative ODbL obligations verified for exact dataset/build; no reliance on unrestricted public tile servers.
-- **Implementation notes:** PMTiles is a format candidate only; validate each content source separately.
-- **Test evidence:** attribution/source manifest review and controlled tile-load checks.
-- **Status:** not_started.
-- **Remaining issues:** exact archive inputs and Mapillary terms open.
+- **Implementation notes:** self-hosted z13–15 extract of Protomaps OSM build 20261130 (`scripts/map/extract_hanoi_pmtiles.py`, provenance JSON with SHA-256); Protomaps basemaps style without sprites; self-hosted Noto Sans glyphs (OFL); `public/maps/NOTICE.md`; generated `public/THIRD_PARTY_NOTICES.txt` covering all 32 production packages. Zooms 0–12 are excluded, so Natural Earth and CC-BY landcover are not shipped. See `docs/DATA_SOURCES.md` and ADR-012.
+- **Test evidence:** license-checker over production dependencies (MIT/ISC/BSD/MIT-or-Apache only); package and upstream LICENSE files inspected; extract layers verified by decoding all tiles (roads, buildings, water, earth, landuse, places, pois, boundaries); `mapStyle.test.ts` checks no remote URLs, no icons, no landcover and the OSM attribution; E2E asserts no third-party requests and a visible attribution link.
+- **Status:** in_progress.
+- **Remaining issues:** the authoritative OSM copyright and attribution-guideline pages could not be fetched (hosts unreachable from the agent environment), so the ODbL review criterion is not yet met (R-02). Static snapshot and refresh plan open (R-16). Mapillary terms remain unreviewed and unused.
 
 ## T02-02 — Geographic MapLibre map and renderer lifecycle
 - **Objective:** render real WGS84 map data and replaceable 3D vehicle overlay.
 - **Scope:** MapLibre adapter, approved tiles, Three custom-layer integration, camera modes, route line, context/resource cleanup.
 - **Dependencies:** T02-01, T01-03.
 - **Acceptance criteria:** actual geographic base map with attribution, true source building heights where present, context loss/disposal handled, no scene rebuild per GPS update.
-- **Implementation notes:** Phase 02 only.
-- **Test evidence:** controlled map integration tests and measured performance environment.
-- **Status:** not_started.
-- **Remaining issues:** map source/hosting and mobile GPU envelope.
+- **Implementation notes:** `src/map/HanoiMapView.tsx` (lazy-loaded), `src/map/mapStyle.ts`, `src/map/vehicleLayer.ts`; shared procedural vehicle in `src/scene/vehicleModel.ts` drawn at 2.5× display scale. Driving/Navigation/Overview use pitch 70/55/30 and follow the smoothed last fix; Overview is north-up on the route bounds. On WebGL context restore MapLibre reloads the style and the vehicle layer is re-added with a new Three.js renderer. The map is removed (layer `onRemove` disposes Three.js resources) when leaving H01.
+- **Test evidence:** `tests/e2e/hanoi-map.spec.ts` (10 tests) passed locally except the time-bound playback test, which the local software renderer cannot pace (see HANDOFF). Local checks: map loads with 0 map errors and no third-party requests; 157–315 height-sourced buildings rendered; context loss → restored with vehicle-layer generation 2; production build (`vite preview`) loads the map and worker. CI: see `docs/IMPLEMENTATION_STATUS.md`.
+- **Status:** in_progress.
+- **Remaining issues:** no device/mobile GPU performance measurement; label density over the panels on phones; one-way direction of the route unverified (R-15).
 
 ## T02-03 — Geographic GPS simulator and telemetry contract
 - **Objective:** add WGS84 route playback and real telemetry-quality behavior beyond Phase 01's synthetic visual scenarios.
 - **Scope:** versioned schema, source/timestamps/accuracy, position/heading smoothing, route playback, signal loss/deviation and interpolation.
 - **Dependencies:** T02-02.
 - **Acceptance criteria:** invalid/stale/duplicate/out-of-order cases are handled by documented policy; simulation deterministic; ingest is separate from rendering.
-- **Implementation notes:** keep Phase 01 scenario fixtures distinct from GPS/geographic telemetry.
-- **Test evidence:** unit tests for schema, geo calculations, smoothing and playback.
-- **Status:** not_started.
-- **Remaining issues:** GPS thresholds and route fixture provenance.
+- **Implementation notes:** pure modules `src/domain/geo/wgs84.ts`, `src/domain/telemetry/telemetry.ts` (schema v1 and policy, ADR-013), `src/domain/telemetry/routePlayback.ts`, `src/domain/geoPlayback.ts` (H01 state; navigation from the last valid fix) and the `geoStore` Zustand store. Rendering smooths between 1 Hz fixes on the animation frame. Route fixture copied from OSM tile geometry with provenance.
+- **Test evidence:** test-first; 47 new unit tests covering geometry, validation of every field, unknown sources, duplicates, out-of-order, invalid-keeps-last-fix, freshness thresholds, deterministic playback, signal loss → stale → GPS_LOST → recovery, terminal arrival, and a regression for a float-error leak of a withheld fix at the loss-window edge (found and fixed during implementation). Full unit suite 77/77 locally.
+- **Status:** in_progress.
+- **Remaining issues:** route deviation/off-route playback is not implemented for geographic routes (Phase 01 S09 remains synthetic). Thresholds are UX defaults, not receiver-validated. No network transport, authentication or replay protection (R-12).
 
 ## T03-01 — Routing and geocoding provider evaluation
 - **Objective:** evaluate deterministic Valhalla/Photon use for Hanoi.

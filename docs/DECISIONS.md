@@ -67,6 +67,18 @@ This file records rationale and status. The Phase 00 architecture is accepted. N
 **Reason:** No exact Veloz model license was verified; geometry is immediately replaceable and avoids asset licensing dependency.  
 **Trade-off:** It is a stylized generic MPV, not an exact Veloz replica.
 
+## ADR-012 — Phase 02 map stack: self-hosted PMTiles extract, MapLibre, Three.js custom layer
+**Status:** ACCEPTED BY USER REQUEST (Phase 02 approved 2026-12-01).  
+**Decision:** Render central Hà Nội with MapLibre GL JS 6.18 from a small self-hosted PMTiles extract of a Protomaps OSM build, styled with `@protomaps/basemaps` minus sprite-icon layers, with self-hosted glyphs and a bundled worker. Extrude buildings only when OSM provides `height` (base `min_height`). Draw the vehicle with Three.js as a MapLibre custom layer sharing the WebGL context; rebuild it after context restore. MapLibre is lazy-loaded only for H01.  
+**Reason:** Meets ADR-003 and the OSMF tile-policy constraint without third-party runtime requests, keeps data provenance reproducible, and never invents building heights.  
+**Trade-off:** Coverage is a ~3 × 3 km Hoàn Kiếm area at zoom 13–15 and a static 2026-11-30 snapshot; a refresh process and larger coverage need hosting decisions. Most footprints (about 95% in the area) have no height and stay flat.
+
+## ADR-013 — Versioned telemetry contract and ingest policy
+**Status:** ACCEPTED BY USER REQUEST (Phase 02).  
+**Decision:** Telemetry schema v1 (`src/domain/telemetry/telemetry.ts`) with a closed source set; unknown sources, malformed or zone-less timestamps, events more than 2 s in the future and out-of-range values are rejected without replacing the last fix. Per device, an identical timestamp is a duplicate (ignored) and an older one is out-of-order (dropped). Freshness: `current` ≤ 3 s, `stale` ≤ 10 s, then `lost`; `invalid` when only invalid input was seen. Navigation in H01 uses the last valid fix, never ground truth. Arrival is terminal and stops the H01 clock so the final fix cannot age into a false stale state.  
+**Reason:** Implements the ARCHITECTURE telemetry contract so stale or lost data is never shown as a current position, ahead of any network adapter.  
+**Trade-off:** Thresholds are UX defaults for 1 Hz simulated fixes, not validated against real receivers. Network transport, authentication and replay protection remain future work (R-12).
+
 ## ADR-011 — Phase 01 includes runnable quality gates and viewport evidence
 **Status:** ACCEPTED BY USER REQUEST.  
 **Decision:** Define npm scripts for dev/lint/typecheck/unit/E2E/build and a GitHub Actions workflow; Playwright exercises renderer behavior and captures the three required target viewports.  

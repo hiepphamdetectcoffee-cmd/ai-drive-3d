@@ -4,7 +4,7 @@
 Build an independent browser-first automotive navigation and driving assistant for Hanoi, with real geographic maps and deterministic navigation as later milestones. Provide an original, glanceable dashboard suitable for desktop/tablet and landscape automotive-sized viewports. Toyota Veloz Cross 2026 is a styling/vehicle-model target only; no compatibility or head-unit capability is assumed.
 
 ## Current phase and gate
-**Phase 00 is complete; its remediation is being closed alongside Phase 01 kickoff.** The user explicitly authorized the review fixes and Phase 01 implementation in the current request, so no second architecture approval is required. Phase 01 is limited to the standalone browser simulation and actual Three.js/WebGL scene. Phase 02 (geographic Hanoi map/MapLibre) must not start.
+**Phase 00 is complete. Phase 01 is implemented with passing CI and awaits acceptance items (F01–F14 text, screenshot review). Phase 02 was approved by the user on 2026-12-01 and is implemented on top of Phase 01 (scenario H01).** Phase 03 (routing/geocoding providers) must not start without explicit approval.
 
 ## Phases
 | Phase | Outcome | Exit evidence |

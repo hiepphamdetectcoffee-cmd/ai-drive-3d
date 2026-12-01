@@ -12,6 +12,17 @@ Status: preliminary inventory, not legal clearance. A license for application co
 
 The official [OSMF Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/) was reviewed. It permits normal interactive viewport requests to the standard raster endpoint only under its conditions (visible attribution, identifiable requests/valid web Referer, honoring caching, no bulk prefetch/offline downloads); service is best-effort with no SLA and may block traffic. This policy is specific to `tile.openstreetmap.org` raster tiles; vector.openstreetmap.org has a separate policy. Do not rely on the community raster service as an unrestricted production tile backend. Phase 02 should choose a self-hosted or explicitly permitted provider/archive with content licensing verified.
 
+## Phase 02 selected sources (2026-12-01)
+| Asset | Source / revision | License | Use and obligations |
+|---|---|---|---|
+| `public/maps/hanoi-hoan-kiem.pmtiles` (1,465,073 bytes, 20 tiles, z13–15, bbox 105.834,21.014–105.866,21.040) | Range-request extract of `https://build.protomaps.com/20261130.pmtiles` (Planetiler 0.10.2, OSM replication 2026-11-30T04:00:00Z) via `scripts/map/extract_hanoi_pmtiles.py`; SHA-256 in `hanoi-hoan-kiem.provenance.json` | ODbL 1.0 (OSM; water/earth from osmdata.openstreetmap.de, also ODbL) | Visible “© OpenStreetMap contributors” link to the OSM copyright page in the route panel whenever the map shows. Zooms 0–12 are excluded, so no Natural Earth or CC-BY 4.0 WorldCover landcover is redistributed. Unmodified tiles. |
+| Basemap layer definitions | `@protomaps/basemaps` 5.7.2 (npm) | Code BSD-3-Clause, style design CC0 | Upstream `LICENSE.md` (commit `42ffaaa`) is not in the npm package; copied to `scripts/license-texts/` and into `public/THIRD_PARTY_NOTICES.txt`. Sprite-icon layers removed, so no icon assets are used. |
+| Glyphs `public/maps/fonts/` (Noto Sans Regular/Medium/Italic; ranges 0–1279, 7680–7935, 8192–8447) | `https://protomaps.github.io/basemaps-assets/fonts/` | SIL OFL 1.1 (`fonts/OFL.txt`) | Self-hosted. Unhosted ranges (e.g. CJK name variants) resolve to empty glyph sets through a local protocol instead of a remote request. |
+| Map renderer | `maplibre-gl` 6.18.0, `pmtiles` 4.5.0 (npm) | BSD-3-Clause | Notices generated into `public/THIRD_PARTY_NOTICES.txt` (PMTiles `LICENSE` from upstream commit `aec8fa1`). |
+| H01 route fixture `src/domain/geo/fixtures/hanoiRoutes.ts` | Two z15 `roads` features named “Phố Đinh Tiên Hoàng” (major_road, oneway=yes) from the extract above, 28 points, 846 m | ODbL 1.0 | Copied geometry, not a routing result. One-way direction follows tile vertex order and is not verified against the source OSM way (R-15). |
+
+All production dependencies are MIT, ISC, BSD-2/3-Clause or MIT OR Apache-2.0 (license-checker, 2026-12-01). Nothing is fetched from third-party hosts at runtime (asserted by `tests/e2e/hanoi-map.spec.ts`).
+
 ## Routing and geocoding
 - **Valhalla** is a candidate self-hosted deterministic routing/map-matching provider (MIT code; source map data remains separately licensed). Public demo is not a production dependency. Validate Vietnamese route behavior, costing, vehicle restrictions, and regional graph size.
 - **Photon** is a candidate geocoder (Apache-2.0 code; OSM-derived data terms apply). Public demo has throttling/no SLA per inspected README. Build a Hanoi/Vietnamese name evaluation set before selection.

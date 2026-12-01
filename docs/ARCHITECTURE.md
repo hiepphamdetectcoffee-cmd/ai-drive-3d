@@ -1,6 +1,6 @@
 # Proposed Architecture
 
-Status: Phase 00 architecture accepted; Phase 01 implementation authorized. This document records the accepted module boundaries plus Phase 01-specific renderer/simulation decisions; no Phase 02 implementation is authorized.
+Status: Phase 00 architecture accepted; Phases 01 and 02 authorized and implemented (Phase 02 approved 2026-12-01). Phase 02 follows the boundaries below: `src/domain/geo` and `src/domain/telemetry` are pure; `src/map` is the MapLibre/Three.js adapter. See ADR-012 and ADR-013.
 
 ## Principles
 1. Keep geographic/navigation domain behavior independent from React, MapLibre, Three.js, network providers and device SDKs.

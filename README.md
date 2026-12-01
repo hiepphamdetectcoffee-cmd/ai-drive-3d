@@ -1,12 +1,13 @@
 # AI Drive 3D
 
-Browser-first automotive navigation and 3D driving-visualization prototype. The Toyota Veloz Cross 2026 is a visual reference only; no vehicle or head-unit compatibility is assumed. Current focus: Phase 01 synthetic simulation; Phase 02 has not started.
+Browser-first automotive navigation and 3D driving-visualization prototype. The Toyota Veloz Cross 2026 is a visual reference only; no vehicle or head-unit compatibility is assumed. Phase 01 (synthetic 3D simulation) and Phase 02 (real Hà Nội map with simulated GPS playback) are implemented; see `docs/IMPLEMENTATION_STATUS.md` for verification status.
 
 ## Scope and safety
 - A standalone React/TypeScript browser app with an actual Three.js/WebGL scene and deterministic simulated scenarios.
 - All vehicle, route, traffic, sign, speed-limit and assistant data is synthetic and labeled **SIMULATION**. It is not road-safety advice or a real-time traffic source.
 - No paid API, backend, physical GPS/camera/ESP32, firmware, CAN/ECU, Android Auto or vehicle control.
-- Real Hanoi map data and MapLibre are out of scope until a later phase is explicitly authorized.
+- Phase 02 adds scenario **H01**: a MapLibre map of central Hà Nội from a self-hosted OpenStreetMap extract (`public/maps/`, © OpenStreetMap contributors, ODbL) with a Three.js vehicle driven by simulated 1 Hz GPS fixes along real OSM road geometry. The vehicle, GPS fixes and timing are simulated; no routing, live traffic or real GPS is connected. The app makes no third-party network requests.
+- Notices: map data and fonts in `public/maps/NOTICE.md`; bundled software in `public/THIRD_PARTY_NOTICES.txt` (regenerate with `node scripts/generate-third-party-notices.mjs` after dependency changes).
 
 ## Start and verify
 ```sh
