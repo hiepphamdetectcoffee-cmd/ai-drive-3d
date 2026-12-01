@@ -1,7 +1,7 @@
 # Phase 01 Remediation Review
 
 ## Decision
-**NOT ACCEPTED / IN PROGRESS.** The original descriptions for findings F01–F14 remain unavailable, the latest committed-source CI run failed, and the current working-tree changes have no CI/artifact evidence. No F-ID mapping or resolution is claimed. `R-01`–`R-14` in `docs/KNOWN_ISSUES.md` are a separate register and were not substituted.
+**NOT ACCEPTED / IN PROGRESS.** The original descriptions for findings F01–F14 remain unavailable, the latest completed CI run failed, and pushed remediation commit `d9cfb5f` has no fresh CI/artifact evidence (no checks had reported when queried). No F-ID mapping or resolution is claimed. `R-01`–`R-14` in `docs/KNOWN_ISSUES.md` are a separate register and were not substituted.
 
 ## Evidence checked
 - Repository state before this remediation: clean `main`, up to date with `origin/main`, latest shared commit `b0e2038c7c881fc6facd548958f8b7a0620fa4ee`.
@@ -16,8 +16,8 @@
 - `src/domain/simulation.test.ts` and `src/domain/store.test.ts`: regression coverage for scenario behavior, store presentation state, route progress and arrival. Existing committed unit suite passed in the CI run above; the newly added 408 m consistency case is unrun.
 - `src/scene/roadChunks.ts`, `src/scene/ribbonGeometry.ts`, `src/scene/disposeResources.ts` and their tests: recycled bounded road geometry, route ribbons and resource disposal.
 - `src/scene/DrivingScene.tsx`: Three.js scene, route/camera modes, lights/headlights, resources and renderer metrics.
-- `src/App.tsx` and `src/index.css`: dashboard, warnings, route information and responsive layout. The current working tree moves warnings into the route panel, removes short-mobile forced scrolling and uses 16 px mobile selects; visual acceptance remains pending.
-- `tests/e2e/dashboard.spec.ts`: existing WebGL/state/layout checks. The current working tree adds mobile overlap/fit/zoom regression checks, compares resource counts across repeats of the same scenario, and gives performance/screenshot captures suitable time limits without weakening their assertions. These edits have not run in CI.
+- `src/App.tsx` and `src/index.css`: dashboard, warnings, route information and responsive layout. Pushed commit `d9cfb5f` moves warnings into the route panel, removes short-mobile forced scrolling and uses 16 px mobile selects; visual acceptance remains pending.
+- `tests/e2e/dashboard.spec.ts`: existing WebGL/state/layout checks. Pushed commit `d9cfb5f` adds mobile overlap/fit/zoom regression checks, compares resource counts across repeats of the same scenario, and gives performance/screenshot captures suitable time limits without weakening their assertions. These edits have not run in CI.
 
 ## Current remediation changes and their evidence state
 | Observable issue / check | Current change | Evidence state |
@@ -42,11 +42,11 @@
 
 ## Remaining gates
 1. Obtain the exact original F01–F14 text from the user. Do not declare any F-ID resolved before mapping its actual description.
-2. Run CI on the current source (after the user authorizes the necessary commit/push). Read the full logs for every failure; do not weaken or remove assertions.
-3. Verify lint, strict typecheck, unit tests, Playwright Chromium/WebGL, production build and locked `npm ci` on the current source.
+2. Run and inspect CI for pushed commit `d9cfb5f` when checks become available. Read full logs for every failure; do not weaken or remove assertions.
+3. Verify lint, strict typecheck, unit tests, Playwright Chromium/WebGL, production build and locked `npm ci` on pushed commit `d9cfb5f`.
 4. Foreground previews were checked at 1280×800, 393×852, 852×393 and 589×357. Navigation framing/headlight appearance were inspected at 1280×800 only; capture and visually inspect screenshots at exactly 1280×720, 1024×600 and 1920×1080, and review actual screenshot/performance JSON artifacts.
 5. Reconcile the progress/distance display against current state/test evidence; the new near-end test remains unrun.
-6. Record the final commit SHA and CI run only after they exist. Keep Phase 01 unaccepted until all evidence is complete.
+6. Pushed remediation commit `d9cfb5f` is recorded; add its CI run and artifact evidence when available. Keep Phase 01 unaccepted until all evidence is complete.
 
 ## Scope
 React, Zustand, Three.js and ten deterministic synthetic scenarios remain. No real traffic, GPS, geographic routing, hardware, firmware, vehicle control, backend or Phase 02 work was added.

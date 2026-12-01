@@ -2,11 +2,11 @@
 
 ## Status: NOT COMPLETE
 
-This is an interim evidence record, not an acceptance report. Phase 01 remains open until original F01–F14 descriptions are supplied and mapped, the current working-tree fixes pass CI, and required visual/performance evidence is produced and reviewed.
+This is an interim evidence record, not an acceptance report. Phase 01 remains open until original F01–F14 descriptions are supplied and mapped, the pushed remediation changes pass CI, and required visual/performance evidence is produced and reviewed.
 
 ## Current verification
-- Latest shared commit: `b0e2038c7c881fc6facd548958f8b7a0620fa4ee`. Current remediation files are uncommitted and have not been pushed.
-- GitHub Actions run `46573931259`, job `142391581004`: **failed** on Playwright E2E.
+- Latest pushed commit: `d9cfb5f` (`Apply Phase 01 responsive remediation`). No checks had reported for this commit when queried.
+- Latest completed GitHub Actions run is `46573931259`, job `142391581004`, on prior commit `b0e2038`: **failed** on Playwright E2E.
 - Passed on that commit: `npm ci`, Chromium/software-WebGL setup, lint, typecheck and unit tests.
 - Failed: three E2E tests (route anchoring/resource cleanup, two-minute renderer metrics, viewport screenshot capture). The accessible log excerpt reports `Test timeout of 30000ms exceeded` during `page.screenshot` at `tests/e2e/dashboard.spec.ts:243`; detailed assertions for the other failures were not available in the returned excerpt.
 - Production build: **skipped** after E2E failure.
@@ -28,7 +28,7 @@ This is an interim evidence record, not an acceptance report. Phase 01 remains o
 - [ ] Screenshots at 1280×720, 1024×600 and 1920×1080 are captured and visually reviewed, including Navigation camera and headlights.
 - [ ] Two-minute simulated performance JSON is produced and reviewed with runner/browser/renderer context; no unsupported device FPS claim is made.
 - [ ] Mobile warning, maneuver, short-height and scenario-select zoom regressions pass in browser checks.
-- [ ] Final commit SHA, CI run and uploaded evidence are recorded.
+- [ ] CI run and uploaded evidence for pushed commit `d9cfb5f` are recorded.
 - [ ] Phase 02 and real-data/hardware integrations remain out of scope.
 
 Until every gate has evidence, do not mark T01-01–T01-04 complete or accept Phase 01.
