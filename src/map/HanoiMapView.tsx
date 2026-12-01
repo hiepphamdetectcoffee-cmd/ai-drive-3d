@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+// Vite emits the self-contained worker bundle as an asset; MapLibre's own relative worker URL breaks under
+// dependency pre-bundling.
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { Protocol } from 'pmtiles';
 import type { GeoPlaybackState } from '../domain/geoPlayback';
 import { H01_ROUTE } from '../domain/geoPlayback';
@@ -19,6 +22,7 @@ let protocolsRegistered = false;
 let missingGlyphRanges = 0;
 const registerProtocols = () => {
   if (protocolsRegistered) return;
+  maplibregl.setWorkerUrl(maplibreWorkerUrl);
   maplibregl.addProtocol('pmtiles', new Protocol().tile);
   // Glyphs are self-hosted. Ranges we do not host (e.g. CJK name variants) resolve to an empty glyph set
   // instead of a remote request, so those characters are simply not drawn.
@@ -117,13 +121,9 @@ export default function HanoiMapView({ playback, mode, theme }: HanoiMapViewProp
       host.dataset.lastMapError = event.error?.message ?? 'unknown';
     });
     map.on('webglcontextlost', () => { host.dataset.webglContext = 'lost'; });
-    map.on('webglcontextrestored', () => {
-      host.dataset.webglContext = 'restored';
-      // Rebuild the Three.js overlay on the restored context; its old GPU resources died with the old one.
-      if (map.getLayer('vehicle-3d')) map.removeLayer('vehicle-3d');
-      layerRef.current = createVehicleLayer();
-      addVehicleLayer();
-    });
+    // MapLibre reloads the style on a restored context; the style.load handler then re-adds the vehicle layer,
+    // whose onAdd rebuilds the Three.js renderer and scene on the new context.
+    map.on('webglcontextrestored', () => { host.dataset.webglContext = 'restored'; });
 
     let lastFrame = 0;
     let rendered: { lng: number; lat: number; heading: number } | null = null;
@@ -164,6 +164,7 @@ export default function HanoiMapView({ playback, mode, theme }: HanoiMapViewProp
       }
       lastMode = activeMode;
       host.dataset.mode = activeMode;
+      host.dataset.vehicleLayerGeneration = String(layerRef.current?.generation ?? 0);
       host.dataset.vehicleVisible = String(rendered !== null);
       host.dataset.vehicleCurrent = String(rendered !== null && current);
       host.dataset.vehicleLng = rendered ? rendered.lng.toFixed(7) : '';

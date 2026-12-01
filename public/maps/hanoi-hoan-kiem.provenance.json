@@ -1,10 +1,10 @@
 {
   "archive": "hanoi-hoan-kiem.pmtiles",
-  "sha256": "903fee5fe675c17c44ea415c2d012f8bcf958cdd04564a448e50542f50311d4e",
-  "bytes": 2712228,
-  "tiles": 33,
+  "sha256": "f2ab4dabc4f1e80d185b1b4ffd8812f054b8703bfd0f8bb24e8f0e32b548c968",
+  "bytes": 1465073,
+  "tiles": 20,
   "zoom": [
-    0,
+    13,
     15
   ],
   "bbox_wgs84": [

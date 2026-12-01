@@ -25,7 +25,8 @@ SOURCE_URL = f"https://build.protomaps.com/{BUILD_DATE}.pmtiles"
 NAME = "hanoi-hoan-kiem"
 # Hoàn Kiếm district core, WGS84 degrees (west, south, east, north).
 BBOX = (105.8340, 21.0140, 105.8660, 21.0400)
-MIN_ZOOM, MAX_ZOOM = 0, 15
+# The app never zooms out past 13, so lower zooms (Natural Earth, CC-BY landcover) are not redistributed.
+MIN_ZOOM, MAX_ZOOM = 13, 15
 
 
 @functools.lru_cache(maxsize=512)

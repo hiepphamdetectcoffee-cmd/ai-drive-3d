@@ -32,6 +32,10 @@ describe('Hanoi map style', () => {
     expect(style.layers.map((layer) => layer.id)).not.toContain('roads_shields');
   });
 
+  it('draws nothing from data the extract does not ship (CC-BY landcover)', () => {
+    expect(style.layers.some((layer) => 'source-layer' in layer && layer['source-layer'] === 'landcover')).toBe(false);
+  });
+
   it('draws the playback route under the labels', () => {
     const ids = style.layers.map((layer) => layer.id);
     const firstSymbol = style.layers.findIndex((layer) => layer.type === 'symbol');

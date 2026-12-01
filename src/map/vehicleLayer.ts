@@ -4,6 +4,9 @@ import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap 
 import { disposeObject3DResources } from '../scene/disposeResources';
 import { createVehicle } from '../scene/vehicleModel';
 
+/** The car is drawn larger than life (4.6 m × 2.5) so it stays legible at navigation zooms, as map apps do. */
+export const VEHICLE_DISPLAY_SCALE = 2.5;
+
 export interface VehiclePose {
   lng: number;
   lat: number;
@@ -49,6 +52,9 @@ export const createVehicleLayer = (id = 'vehicle-3d'): VehicleLayer => {
       map?.triggerRepaint();
     },
     onAdd(nextMap, gl) {
+      // Re-added after a context restore: release the previous renderer and scene first.
+      if (scene) disposeObject3DResources(scene);
+      renderer?.dispose();
       map = nextMap;
       renderer = new THREE.WebGLRenderer({ canvas: nextMap.getCanvas(), context: gl as WebGL2RenderingContext, antialias: true });
       renderer.autoClear = false;
@@ -86,7 +92,7 @@ export const createVehicleLayer = (id = 'vehicle-3d'): VehicleLayer => {
         renderedCurrent = pose.current;
       }
       const anchor = MercatorCoordinate.fromLngLat({ lng: pose.lng, lat: pose.lat }, 0);
-      const metres = anchor.meterInMercatorCoordinateUnits();
+      const metres = anchor.meterInMercatorCoordinateUnits() * VEHICLE_DISPLAY_SCALE;
       // Model space: metres, +Y up, front towards -Z. Mercator: +Y south, +Z up.
       model.makeTranslation(anchor.x, anchor.y, anchor.z ?? 0);
       model.multiply(rotation.makeScale(...scale.set(metres, -metres, metres).toArray()));

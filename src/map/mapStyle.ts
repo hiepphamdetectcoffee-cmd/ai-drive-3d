@@ -15,6 +15,8 @@ export const isHostedGlyphRange = (fontstack: string, range: string) =>
 
 /** Layers whose only purpose is sprite icons (one-way arrows, road shields). */
 const ICON_ONLY_LAYERS = new Set(['roads_oneway', 'roads_shields']);
+/** The extract holds zooms 13-15 only; landcover (CC-BY WorldCover) exists only at lower zooms and is not shipped. */
+const UNSHIPPED_LAYERS = new Set(['landcover']);
 
 const withoutIcons = (layer: LayerSpecification): LayerSpecification => {
   if (layer.type !== 'symbol' || !layer.layout || !('icon-image' in layer.layout)) return layer;
@@ -33,7 +35,7 @@ export interface HanoiStyleOptions {
 export const buildHanoiStyle = ({ archiveUrl, theme, route }: HanoiStyleOptions): StyleSpecification => {
   const night = theme === 'night';
   const base = basemapLayers('protomaps', namedFlavor(night ? 'dark' : 'light'), { lang: 'vi' })
-    .filter((layer) => !ICON_ONLY_LAYERS.has(layer.id))
+    .filter((layer) => !ICON_ONLY_LAYERS.has(layer.id) && !UNSHIPPED_LAYERS.has(layer.id))
     .map(withoutIcons);
 
   const buildings3d: LayerSpecification = {

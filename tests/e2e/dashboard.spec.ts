@@ -203,6 +203,7 @@ test('mobile warnings and controls remain visible without zoom or panel overlap'
     'S08 · GPS loss',
     'S09 · Off route',
     'S10 · Arrival',
+    'H01 · Hà Nội map',
   ]);
   const optionLabelsFit = await scenarioSelect.evaluate((node) => {
     const select = node as HTMLSelectElement;
