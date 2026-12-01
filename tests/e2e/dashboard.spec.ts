@@ -388,6 +388,7 @@ test('S01 maintains a bounded continuous road and records two-minute renderer me
   await expect.poll(async () => Number(await canvas.getAttribute('data-geometry-count'))).toBeGreaterThan(0);
   const initial = {
     geometries: Number(await canvas.getAttribute('data-geometry-count')),
+    sceneGeometries: Number(await canvas.getAttribute('data-scene-geometry-count')),
     textures: Number(await canvas.getAttribute('data-texture-count')),
     objects: Number(await canvas.getAttribute('data-scene-object-count')),
     firstChunk: Number(await canvas.getAttribute('data-road-chunk-first')),
@@ -396,7 +397,17 @@ test('S01 maintains a bounded continuous road and records two-minute renderer me
 
   await page.getByLabel('Playback rate').selectOption('4');
   await page.getByRole('button', { name: 'Start simulation' }).click();
-  await expect.poll(async () => Number(await app.getAttribute('data-sim-time')), { timeout: 45_000, intervals: [500, 1000] }).toBeGreaterThanOrEqual(120);
+  // Three.js uploads geometry to the GPU lazily, the first time a mesh is drawn. Recycled road
+  // chunk slots that start off-screen or hidden are uploaded once during the first route
+  // traversal, so GPU-resident counts are compared from a post-warm-up sample onwards.
+  await expect.poll(async () => Number(await app.getAttribute('data-sim-time')), { timeout: 15_000, intervals: [500, 1000] }).toBeGreaterThanOrEqual(30);
+  await page.waitForTimeout(1_100);
+  const warm = {
+    geometries: Number(await canvas.getAttribute('data-geometry-count')),
+    textures: Number(await canvas.getAttribute('data-texture-count')),
+  };
+  await expect.poll(async () => Number(await app.getAttribute('data-sim-time')), { timeout: 35_000, intervals: [500, 1000] }).toBeGreaterThanOrEqual(120);
+  await page.waitForTimeout(1_100);
 
   const metrics = {
     simulatedSeconds: Number(await app.getAttribute('data-sim-time')),
@@ -404,6 +415,7 @@ test('S01 maintains a bounded continuous road and records two-minute renderer me
     frameTimeP95Ms: Number(await canvas.getAttribute('data-frame-time-p95-ms')),
     drawCalls: Number(await canvas.getAttribute('data-draw-calls')),
     geometries: Number(await canvas.getAttribute('data-geometry-count')),
+    sceneGeometries: Number(await canvas.getAttribute('data-scene-geometry-count')),
     textures: Number(await canvas.getAttribute('data-texture-count')),
     sceneObjects: Number(await canvas.getAttribute('data-scene-object-count')),
     activeRoadChunks: Number(await canvas.getAttribute('data-road-chunk-count')),
@@ -426,13 +438,15 @@ test('S01 maintains a bounded continuous road and records two-minute renderer me
   expect(metrics.roadCoverageAheadM).toBe(240);
   expect(metrics.firstChunk).toBeGreaterThan(initial.firstChunk);
   expect(metrics.lastChunk).toBeGreaterThan(metrics.firstChunk);
-  expect(metrics.geometries).toBe(initial.geometries);
-  expect(metrics.textures).toBe(initial.textures);
+  expect(metrics.sceneGeometries).toBe(initial.sceneGeometries);
+  expect(metrics.geometries).toBe(warm.geometries);
+  expect(metrics.geometries).toBeLessThanOrEqual(metrics.sceneGeometries);
+  expect(metrics.textures).toBe(warm.textures);
   expect(metrics.sceneObjects).toBe(initial.objects);
   expect(metrics.routeAnchor).toEqual(initial.routeAnchor);
 
   mkdirSync('docs/evidence', { recursive: true });
-  const evidence = JSON.stringify({ initial, after120SimulatedSeconds: metrics }, null, 2);
+  const evidence = JSON.stringify({ initial, after30SimulatedSeconds: warm, after120SimulatedSeconds: metrics }, null, 2);
   writeFileSync('docs/evidence/phase01-performance-120s.json', evidence);
   await testInfo.attach('phase01-performance-120s.json', { body: Buffer.from(evidence), contentType: 'application/json' });
 });

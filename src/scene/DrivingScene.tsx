@@ -608,8 +608,13 @@ export function DrivingScene({ simulation, showRouteDuringDrive }: DrivingSceneP
           renderer.domElement.dataset.geometryCount = String(renderer.info.memory.geometries);
           renderer.domElement.dataset.textureCount = String(renderer.info.memory.textures);
           let sceneObjectCount = 0;
-          scene.traverse(() => { sceneObjectCount += 1; });
+          const sceneGeometries = new Set<THREE.BufferGeometry>();
+          scene.traverse((object) => {
+            sceneObjectCount += 1;
+            if (object instanceof THREE.Mesh) sceneGeometries.add(object.geometry);
+          });
           renderer.domElement.dataset.sceneObjectCount = String(sceneObjectCount);
+          renderer.domElement.dataset.sceneGeometryCount = String(sceneGeometries.size);
           renderer.domElement.dataset.metricsScenario = snapshot.scenario.id;
           renderer.domElement.dataset.frame = String(frameCount);
           lastMetricTime = now;
