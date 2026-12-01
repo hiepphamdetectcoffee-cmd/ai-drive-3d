@@ -33,4 +33,24 @@ describe('public simulation store actions', () => {
     expect(state.camera.theme).toBe('day');
     expect(state.clock.elapsedSeconds).toBe(0);
   });
+
+  it('resets scenario progress, warnings and traffic while preserving view preferences', () => {
+    const store = useSimulationStore.getState();
+    store.chooseScenario('S07');
+    store.changeMode('overview');
+    store.changeTheme('day');
+    store.start();
+    store.advance(1);
+    expect(useSimulationStore.getState().simulation.warnings).toHaveLength(1);
+
+    useSimulationStore.getState().reset();
+    const state = useSimulationStore.getState().simulation;
+    expect(state.scenario.id).toBe('S07');
+    expect(state.clock).toMatchObject({ elapsedSeconds: 0, status: 'idle' });
+    expect(state.vehicle.speedKmh).toBe(0);
+    expect(state.vehicle.position).toEqual({ x: 0, z: 0 });
+    expect(state.warnings).toEqual([]);
+    expect(state.events).toEqual([]);
+    expect(state.camera).toMatchObject({ visualizationMode: 'overview', theme: 'day' });
+  });
 });

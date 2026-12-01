@@ -11,7 +11,7 @@ Phase 01 has a React/TypeScript application and executable quality gates. Exact 
 - `npm run test:e2e` — Playwright Chromium end-to-end suite; first install the browser with `npx playwright install chromium`.
 - `npm run build` — production Vite build.
 
-The initial scaffold currently has no committed `package-lock.json`; CI uses `npm install`, so transitive dependency versions are not fully frozen. Add and commit a generated lockfile before treating installs as fully reproducible.
+The repository currently has no committed `package-lock.json`. The updated workflow attempts to bootstrap and commit one on the first push to `main`, then dispatch a locked CI run. This workflow behavior and token/branch-protection permissions are unverified; do not claim reproducible installs until a generated lockfile is committed and `npm ci` passes.
 
 ## Unit-test seams
 Test exported pure simulation operations and public Zustand-store actions, not Three.js internals.

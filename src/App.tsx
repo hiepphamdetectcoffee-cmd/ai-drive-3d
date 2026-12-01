@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { SCENARIOS } from './domain/simulation';
+import { SCENARIOS, sortWarningsByPriority } from './domain/simulation';
 import { useSimulationStore } from './domain/store';
 import { DrivingScene } from './scene/DrivingScene';
 import type { VisualizationMode } from './domain/types';
@@ -18,6 +18,16 @@ const formatClock = (seconds: number) => {
   const minutes = Math.floor(seconds / 60).toString().padStart(2, '0');
   const remainingSeconds = Math.floor(seconds % 60).toString().padStart(2, '0');
   return `${minutes}:${remainingSeconds}`;
+};
+
+const maneuverGlyph = (maneuver: string) => {
+  const label = maneuver.toLowerCase();
+  if (label.includes('left')) return '↰';
+  if (label.includes('right')) return '↱';
+  if (label.includes('stop')) return '■';
+  if (label.includes('speed')) return '↓';
+  if (label.includes('arriv')) return '◆';
+  return '↑';
 };
 
 export default function App() {
@@ -41,10 +51,11 @@ export default function App() {
     return () => window.clearInterval(timer);
   }, [advance]);
 
-  const currentWarning = [...simulation.warnings].sort((a, b) => {
-    const order = { critical: 0, caution: 1, info: 2 };
-    return order[a.severity] - order[b.severity];
-  })[0];
+  const activeWarnings = sortWarningsByPriority(simulation.warnings);
+  const currentWarning = activeWarnings[0];
+  const routeProgressPercent = simulation.navigation.status === 'ARRIVED'
+    ? 100
+    : Math.min(99, Math.floor(simulation.navigation.routeProgress * 100));
   const isRunning = simulation.clock.status === 'running';
   const themeLabel = simulation.camera.theme === 'night' ? 'Day theme' : 'Night theme';
   const toggleFullscreen = () => {
@@ -64,6 +75,13 @@ export default function App() {
       data-mode={simulation.camera.visualizationMode}
       data-sim-time={simulation.clock.elapsedSeconds.toFixed(2)}
       data-scenario={simulation.scenario.id}
+      data-navigation-status={simulation.navigation.status}
+      data-route-progress={simulation.navigation.routeProgress.toFixed(4)}
+      data-remaining-distance-km={simulation.navigation.remainingDistanceKm.toFixed(4)}
+      data-speed-kmh={simulation.vehicle.speedKmh.toFixed(2)}
+      data-gps-available={simulation.vehicle.gpsAvailable}
+      data-active-warning-count={activeWarnings.length}
+      data-arrival-event-count={simulation.events.filter((event) => event.kind === 'arrival').length}
       data-route-in-driving={showRouteDuringDrive}
     >
       <header className="topbar">
@@ -101,7 +119,7 @@ export default function App() {
           </div>
           <div className="speed-meta">
             <div className="limit-badge"><span className="limit-ring">{simulation.vehicle.speedLimitKmh ?? '—'}</span><span>LIMIT<br /><b>{simulation.vehicle.speedLimitKmh === null ? 'UNKNOWN' : 'SIMULATED'}</b></span></div>
-            <span className={`gps-indicator${simulation.vehicle.gpsAvailable ? '' : ' is-lost'}`}><i /> {simulation.vehicle.gpsAvailable ? 'GPS SIM' : 'GPS LOST'}</span>
+            <span className={`gps-indicator${simulation.vehicle.gpsAvailable ? '' : ' is-lost'}`} title={simulation.vehicle.gpsAvailable ? 'Synthetic GPS position is current' : 'Position is stale after simulated GPS loss'}><i /> {simulation.vehicle.gpsAvailable ? 'GPS SIM' : 'GPS LOST · STALE POSITION'}</span>
           </div>
           <div className="instrument-divider" />
           <div className="status-caption">VEHICLE DATA <b>SIMULATED</b></div>
@@ -121,10 +139,10 @@ export default function App() {
             <div className="route-stat-divider" />
             <div><b>{simulation.navigation.etaMinutes}<small> min</small></b><span>ILLUSTRATIVE ETA</span></div>
           </div>
-          <div className="route-progress-track" aria-label={`Route progress ${Math.round(simulation.navigation.routeProgress * 100)} percent`}>
-            <span style={{ width: `${Math.round(simulation.navigation.routeProgress * 100)}%` }} />
+          <div className="route-progress-track" aria-label={`Route progress ${routeProgressPercent} percent`}>
+            <span style={{ width: `${routeProgressPercent}%` }} />
           </div>
-          <div className="route-footer"><span>{simulation.navigation.status.replace('_', ' ')}</span><span>{Math.round(simulation.navigation.routeProgress * 100)}% COMPLETE</span></div>
+          <div className="route-footer"><span>{simulation.navigation.status.replace('_', ' ')}</span><span>{routeProgressPercent}% COMPLETE</span></div>
           <div className="copilot-divider" />
           <div className="copilot-head"><span className="copilot-orbit" aria-hidden="true"><i /></span><div><b>AI COPILOT</b><span>DISCONNECTED · DEMO ONLY</span></div></div>
           <p className="copilot-copy">{copilotExpanded ? `Demo: ${simulation.events.at(-1)?.label ?? 'Route information is simulated for this scenario.'}` : 'No microphone or AI service connected.'}</p>
@@ -134,7 +152,7 @@ export default function App() {
         </section>
 
         <section className="maneuver-panel" aria-label="Next maneuver">
-          <span className="maneuver-arrow" aria-hidden="true">↱</span>
+          <span className="maneuver-arrow" aria-hidden="true">{maneuverGlyph(simulation.navigation.nextManeuver)}</span>
           <div><span className="eyebrow">NEXT MANEUVER <b>SIMULATION</b></span><strong>{simulation.navigation.nextManeuver}</strong><small>{Math.round(simulation.navigation.distanceToManeuverM)} m ahead · illustrative route</small></div>
         </section>
 

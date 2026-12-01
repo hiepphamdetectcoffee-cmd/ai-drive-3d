@@ -37,10 +37,10 @@ Statuses are synchronized with [`task-status.json`](task-status.json). Phase 01 
 - **Scope:** Vite/React/strict TypeScript, Tailwind, Zustand, lint, unit/E2E test tooling, build, GitHub Actions, dashboard shell, design tokens, day/night, primary navigation info, fullscreen, assistant demo panel.
 - **Dependencies:** T00-02, T01-00.
 - **Acceptance criteria:** commands `dev`, `lint`, `typecheck`, `test`, `test:e2e`, `build` exist; CI invokes all required gates; layout follows `UI-DESIGN-SYSTEM.md`; no paid services or backend.
-- **Implementation notes:** direct package versions are exact-pinned and no remote assets are used. No lockfile could be generated in this environment; CI currently uses `npm install`, so transitive versions remain unfrozen until a committed lockfile is added.
-- **Test evidence:** actual CI results and app startup output; responsive E2E/screenshots.
+- **Implementation notes:** direct package versions are exact-pinned and no remote assets are used. The updated CI workflow pins Ubuntu/Playwright and attempts a lockfile bootstrap on the first push; this behavior is not yet verified.
+- **Test evidence:** preview build succeeded; CI results, lockfile creation and responsive E2E/screenshots remain pending.
 - **Status:** in_progress.
-- **Remaining issues:** browser baseline and WebGL software renderer availability to be verified in CI.
+- **Remaining issues:** browser baseline, software WebGL, lockfile bootstrap permissions and all CI gates must be verified.
 
 ## T01-02 — Renderer-independent simulation core (Task C)
 - **Objective:** implement typed state, deterministic engine and all ten scenario fixtures.
@@ -48,9 +48,9 @@ Statuses are synchronized with [`task-status.json`](task-status.json). Phase 01 
 - **Dependencies:** T01-01.
 - **Acceptance criteria:** S01–S10 replay identically for fixed deltas; controls work; mode/theme/fullscreen actions preserve simulation state; GPS-loss/deviation/arrival and warning priority/dedup are tested.
 - **Implementation notes:** pure domain modules and explicit store actions; no renderer or wall-clock logic in domain.
-- **Test evidence:** Vitest unit tests on public pure/store behavior.
+- **Test evidence:** behavioral unit tests cover turns, moving traffic, stationary signs/signals, warning lifecycle, geometric deviation, arrival, route anchoring and reset; execution in current CI is pending.
 - **Status:** in_progress.
-- **Remaining issues:** scenario thresholds are synthetic UX values, not driving guidance.
+- **Remaining issues:** exact F01–F14 mapping awaits the original finding text; scenario thresholds are synthetic UX values, not driving guidance.
 
 ## T01-03 — Actual Three.js scene and distinct visual modes (Tasks D+E+F)
 - **Objective:** render original synthetic 3D driving/city environments sourced from simulation snapshots.
@@ -58,9 +58,9 @@ Statuses are synchronized with [`task-status.json`](task-status.json). Phase 01 
 - **Dependencies:** T01-02.
 - **Acceptance criteria:** real WebGLRenderer and perspective camera initialize; world objects use real 3D geometry; movement/heading/intersection/traffic respond to ticks; Driving and Navigation modes are distinct; mode switch retains domain state; cleanup and WebGL error path work.
 - **Implementation notes:** no asset/model download; reuse scene objects; not georeferenced, no MapLibre until Phase 02.
-- **Test evidence:** E2E renderer-ready and transform-change assertions; screenshots and visual inspection.
+- **Test evidence:** E2E assertions cover renderer startup, transform changes, route chunk reuse, scenario resources and reset; preview scene has been visually inspected. Current CI screenshots and performance JSON are pending; latest headlight/camera tweaks need a final visual recheck.
 - **Status:** in_progress.
-- **Remaining issues:** no actual FPS claim without separate benchmark.
+- **Remaining issues:** phone warning/maneuver overlap and short-height scrolling remain open; no physical-device FPS claim.
 
 ## T01-04 — Warnings, copilot demo and end-to-end quality (Tasks G+H)
 - **Objective:** verify user-visible simulated events and ship evidence-backed Phase 01.
@@ -68,9 +68,9 @@ Statuses are synchronized with [`task-status.json`](task-status.json). Phase 01 
 - **Dependencies:** T01-01, T01-02, T01-03.
 - **Acceptance criteria:** all ten scenarios and warning cases are discoverable; simulation labels are explicit; Playwright suite asserts actual scene state changes; lint/typecheck/unit/E2E/build pass; screenshots are inspected and recorded; no Phase 02 files/services are added.
 - **Implementation notes:** screenshot files are test outputs/artifacts; avoid committing transient reports unless requested.
-- **Test evidence:** current GitHub check run, Playwright report/screenshots and completed `PHASE-01-COMPLETION.md`.
+- **Test evidence:** latest preview build and visual review are recorded in `docs/reviews/PHASE-01-REMEDIATION.md`; current GitHub check run, Playwright report/screenshots and performance evidence are still pending.
 - **Status:** in_progress.
-- **Remaining issues:** visual evidence depends on CI/preview environment.
+- **Remaining issues:** F01–F14 descriptions are unavailable; mobile warning/maneuver overlap, short-height overflow and post-select zoom need remediation; acceptance must remain unresolved until evidence and all findings are addressed.
 
 ## T02-01 — Map/tile source and licensing gate
 - **Objective:** select approved geographic data, vector tile archive/style and attribution for Hanoi.

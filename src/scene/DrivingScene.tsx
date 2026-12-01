@@ -1,10 +1,34 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import type { SimulationState } from '../domain/types';
+import type { SimulationState, Vector2 } from '../domain/types';
+import {
+  getActiveRoadChunkIndices,
+  getRouteLengthM,
+  projectRouteDistance,
+  ROAD_CHUNK_LENGTH_M,
+  ROAD_CHUNK_COUNT,
+  ROAD_CHUNK_AHEAD,
+  ROAD_CHUNKS_BEHIND,
+  sampleRouteAtDistance,
+} from './roadChunks';
+import { disposeObject3DResources } from './disposeResources';
+import { createRibbonGeometry } from './ribbonGeometry';
 
 interface DrivingSceneProps {
   simulation: SimulationState;
   showRouteDuringDrive: boolean;
+}
+
+interface RoadChunk {
+  group: THREE.Group;
+  ground: THREE.Mesh;
+  road: THREE.Mesh;
+  laneLines: THREE.Mesh[];
+  edgeLines: THREE.Mesh[];
+  branch: THREE.Mesh;
+  crossing: THREE.Group;
+  buildings: THREE.Group[];
+  index: number | null;
 }
 
 const makeMaterial = (color: number | string, roughness = 0.78, metalness = 0.04) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
@@ -26,21 +50,47 @@ const addBox = (
 const createVehicle = (color: number, compact = false) => {
   const vehicle = new THREE.Group();
   const body = makeMaterial(color, 0.34, 0.18);
-  const glass = new THREE.MeshStandardMaterial({ color: 0x8ba8b6, roughness: 0.2, metalness: 0.18, transparent: true, opacity: 0.84 });
   const dark = makeMaterial(0x17212a, 0.48, 0.1);
   const bodyLength = compact ? 3.5 : 4.6;
   const bodyWidth = compact ? 1.45 : 1.82;
   addBox(vehicle, [bodyWidth, 0.72, bodyLength], [0, 0.82, 0], body);
-  addBox(vehicle, [bodyWidth * 0.79, 0.72, bodyLength * 0.45], [0, 1.48, -0.18], body);
-  addBox(vehicle, [bodyWidth * 0.76, 0.44, bodyLength * 0.34], [0, 1.56, -0.19], glass);
+  addBox(vehicle, [bodyWidth * 0.79, 0.72, bodyLength * 0.45], [0, 1.48, -0.18], makeMaterial(compact ? 0x53616b : 0xc4cdd1, 0.38, 0.14));
+  const glass = new THREE.MeshStandardMaterial({ color: 0x587b8c, roughness: 0.2, metalness: 0.12, transparent: true, opacity: 0.96, side: THREE.DoubleSide, emissive: 0x101e25, emissiveIntensity: 0.35 });
+  const rearWindow = new THREE.Mesh(new THREE.PlaneGeometry(bodyWidth * 0.62, 0.34), glass);
+  rearWindow.position.set(0, 1.53, -0.18 + bodyLength * 0.45 / 2 + 0.015);
+  vehicle.add(rearWindow);
+  const frontWindow = new THREE.Mesh(new THREE.PlaneGeometry(bodyWidth * 0.62, 0.34), glass);
+  frontWindow.position.set(0, 1.53, -0.18 - bodyLength * 0.45 / 2 - 0.015);
+  frontWindow.rotation.y = Math.PI;
+  vehicle.add(frontWindow);
+  const sideWindowGeometry = new THREE.PlaneGeometry(bodyLength * 0.28, 0.34);
+  for (const side of [-1, 1]) {
+    const sideWindow = new THREE.Mesh(sideWindowGeometry, glass);
+    sideWindow.position.set(side * (bodyWidth * 0.79 / 2 + 0.012), 1.53, -0.18);
+    sideWindow.rotation.y = side > 0 ? Math.PI / 2 : -Math.PI / 2;
+    vehicle.add(sideWindow);
+  }
   addBox(vehicle, [bodyWidth * 0.94, 0.12, 0.26], [0, 0.62, -bodyLength * 0.5 + 0.08], makeMaterial(0xeef5f8, 0.42));
   addBox(vehicle, [bodyWidth * 0.94, 0.13, 0.22], [0, 0.62, bodyLength * 0.5 - 0.06], makeMaterial(0xd94a45, 0.42));
+  if (!compact) {
+    const headlights: THREE.SpotLight[] = [];
+    for (const x of [-0.55, 0.55]) {
+      const lensMaterial = new THREE.MeshStandardMaterial({ color: 0xffe8bd, emissive: 0xffd18b, emissiveIntensity: 1.2 });
+      addBox(vehicle, [0.32, 0.13, 0.06], [x, 0.66, -bodyLength * 0.5 - 0.03], lensMaterial);
+      const headlight = new THREE.SpotLight(0xffe5b5, 0, 46, Math.PI / 5, 0.85, 1.25);
+      headlight.position.set(x, 0.72, -bodyLength * 0.5);
+      headlight.target.position.set(x, 0, -20);
+      vehicle.add(headlight, headlight.target);
+      headlights.push(headlight);
+    }
+    vehicle.userData.headlights = headlights;
+  }
   const wheelGeometry = new THREE.CylinderGeometry(compact ? 0.31 : 0.38, compact ? 0.31 : 0.38, 0.2, 18);
-  for (const x of [-bodyWidth * 0.53, bodyWidth * 0.53]) {
+  for (const x of [-(bodyWidth / 2 + 0.14), bodyWidth / 2 + 0.14]) {
     for (const z of [-bodyLength * 0.31, bodyLength * 0.31]) {
       const wheel = new THREE.Mesh(wheelGeometry, dark);
       wheel.rotation.z = Math.PI / 2;
-      wheel.position.set(x, 0.42, z);
+      wheel.position.set(x, 0.39, z);
       wheel.castShadow = true;
       vehicle.add(wheel);
     }
@@ -48,7 +98,7 @@ const createVehicle = (color: number, compact = false) => {
   return vehicle;
 };
 
-const makeSignTexture = () => {
+const makeSignTexture = (speedLimitKmh: number | null) => {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 256;
@@ -62,10 +112,10 @@ const makeSignTexture = () => {
   context.lineWidth = 18;
   context.stroke();
   context.fillStyle = '#14202a';
-  context.font = '700 88px sans-serif';
+  context.font = '700 78px sans-serif';
   context.textAlign = 'center';
   context.textBaseline = 'middle';
-  context.fillText('40', 128, 133);
+  context.fillText(speedLimitKmh === null ? '?' : String(speedLimitKmh), 128, 133);
   return new THREE.CanvasTexture(canvas);
 };
 
@@ -106,23 +156,162 @@ const createTrafficVisual = (kind: string) => {
     group.userData.lenses = lenses;
   } else {
     addBox(group, [0.12, 2.6, 0.12], [0, 1.3, 0], makeMaterial(0x59666d));
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 1.05), new THREE.MeshStandardMaterial({ color: 0xffffff, map: makeSignTexture(), side: THREE.DoubleSide, roughness: 0.5 }));
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide, roughness: 0.5 }));
     sign.position.set(0, 2.68, 0.02);
     group.add(sign);
+    group.userData.signFace = sign;
   }
   return group;
 };
 
-const disposeObject = (object: THREE.Object3D) => {
-  object.traverse((child) => {
-    if (!(child instanceof THREE.Mesh)) return;
-    child.geometry.dispose();
-    const materials = Array.isArray(child.material) ? child.material : [child.material];
-    materials.forEach((material) => {
-      if ('map' in material && material.map instanceof THREE.Texture) material.map.dispose();
-      material.dispose();
-    });
+const updateRibbonGeometry = (
+  geometry: THREE.BufferGeometry,
+  routePoints: Vector2[],
+  startDistanceM: number,
+  endDistanceM: number,
+  widthM: number,
+  offsetM: number,
+  dashed: boolean,
+  origin: Vector2,
+) => {
+  const attribute = geometry.getAttribute('position') as THREE.BufferAttribute;
+  const halfWidth = widthM / 2;
+  const writePair = (vertex: number, distanceM: number, dashOffsetM: number) => {
+    const sample = sampleRouteAtDistance(routePoints, distanceM);
+    const sideX = Math.cos(sample.headingRad);
+    const sideZ = Math.sin(sample.headingRad);
+    const centerX = sample.x - origin.x + sideX * (offsetM + dashOffsetM);
+    const centerZ = sample.z - origin.z + sideZ * (offsetM + dashOffsetM);
+    attribute.setXYZ(vertex, centerX - sideX * halfWidth, 0, centerZ - sideZ * halfWidth);
+    attribute.setXYZ(vertex + 1, centerX + sideX * halfWidth, 0, centerZ + sideZ * halfWidth);
+  };
+
+  if (dashed) {
+    const dashCount = attribute.count / 4;
+    for (let dash = 0; dash < dashCount; dash += 1) {
+      const dashStart = startDistanceM + dash * 8;
+      const dashEnd = Math.min(endDistanceM, dashStart + 4.6);
+      const vertex = dash * 4;
+      writePair(vertex, dashStart, 0);
+      writePair(vertex + 2, dashEnd, 0);
+    }
+  } else {
+    const sectionCount = attribute.count / 2 - 1;
+    for (let section = 0; section <= sectionCount; section += 1) {
+      const progress = section / sectionCount;
+      writePair(section * 2, startDistanceM + (endDistanceM - startDistanceM) * progress, 0);
+    }
+  }
+  attribute.needsUpdate = true;
+  geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
+};
+
+const createBuilding = (variant: number) => {
+  const group = new THREE.Group();
+  const width = 6.2 + (variant % 2) * 2.2;
+  const height = 7 + (variant % 3) * 2.3;
+  const depth = 7.5 + (variant % 2) * 2.5;
+  const palette = [0x56656d, 0x667277, 0x526168, 0x74766d];
+  addBox(group, [width, height, depth], [0, height / 2, 0], makeMaterial(palette[variant % palette.length]));
+  const windowMaterial = new THREE.MeshStandardMaterial({ color: 0x46585e, emissive: 0x8fb8c0, emissiveIntensity: 0.16, roughness: 0.55 });
+  const facingSide = variant % 2 === 0 ? -1 : 1;
+  for (let row = 0; row < Math.floor(height / 2.5); row += 1) {
+    for (let column = 0; column < 2; column += 1) {
+      const pane = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.75), windowMaterial);
+      pane.position.set(facingSide * (width / 2 + 0.01), 1.6 + row * 1.7, -1.7 + column * 3.1);
+      pane.rotation.y = facingSide < 0 ? -Math.PI / 2 : Math.PI / 2;
+      group.add(pane);
+    }
+  }
+  return group;
+};
+
+const createRoadChunk = (
+  groundMaterial: THREE.Material,
+  roadMaterial: THREE.Material,
+  laneMaterial: THREE.Material,
+  edgeMaterial: THREE.Material,
+  branchMaterial: THREE.Material,
+  crossingMaterial: THREE.Material,
+): RoadChunk => {
+  const group = new THREE.Group();
+  const ground = new THREE.Mesh(createRibbonGeometry(24), groundMaterial);
+  const road = new THREE.Mesh(createRibbonGeometry(24), roadMaterial);
+  const laneLines = [-1.8, 1.8].map(() => new THREE.Mesh(createRibbonGeometry(6, true), laneMaterial));
+  const edgeLines = [-7.1, 7.1].map(() => new THREE.Mesh(createRibbonGeometry(24), edgeMaterial));
+  ground.position.y = -0.15;
+  road.position.y = 0;
+  ground.receiveShadow = true;
+  road.receiveShadow = true;
+  laneLines.forEach((line) => { line.position.y = 0.035; line.receiveShadow = true; });
+  edgeLines.forEach((line) => { line.position.y = 0.04; line.receiveShadow = true; });
+  group.add(ground, road, ...laneLines, ...edgeLines);
+
+  const branch = new THREE.Mesh(new THREE.PlaneGeometry(62, 15), branchMaterial);
+  branch.receiveShadow = true;
+  branch.rotation.x = -Math.PI / 2;
+  branch.position.y = 0.012;
+  group.add(branch);
+
+  const crossing = new THREE.Group();
+  for (let stripe = 0; stripe < 10; stripe += 1) {
+    addBox(crossing, [0.66, 0.025, 3.2], [-4.95 + stripe * 1.1, 0.035, 0], crossingMaterial);
+  }
+  group.add(crossing);
+
+  const buildings = Array.from({ length: 4 }, (_, index) => {
+    const building = createBuilding(index);
+    group.add(building);
+    return building;
   });
+  return { group, ground, road, laneLines, edgeLines, branch, crossing, buildings, index: null };
+};
+
+const updateRoadChunk = (chunk: RoadChunk, index: number, routePoints: Vector2[]) => {
+  const startDistanceM = index * ROAD_CHUNK_LENGTH_M;
+  const endDistanceM = startDistanceM + ROAD_CHUNK_LENGTH_M;
+  const origin = sampleRouteAtDistance(routePoints, startDistanceM);
+  const crossingAt = sampleRouteAtDistance(routePoints, startDistanceM + 20);
+  chunk.group.position.set(origin.x, 0, origin.z);
+  updateRibbonGeometry(chunk.ground.geometry, routePoints, startDistanceM, endDistanceM, 180, 0, false, origin);
+  updateRibbonGeometry(chunk.road.geometry, routePoints, startDistanceM, endDistanceM, 15, 0, false, origin);
+  chunk.laneLines.forEach((line, lineIndex) => updateRibbonGeometry(line.geometry, routePoints, startDistanceM, endDistanceM, 0.14, lineIndex === 0 ? -1.8 : 1.8, true, origin));
+  chunk.edgeLines.forEach((line, lineIndex) => updateRibbonGeometry(line.geometry, routePoints, startDistanceM, endDistanceM, 0.16, lineIndex === 0 ? -7.1 : 7.1, false, origin));
+
+  const sideX = Math.cos(crossingAt.headingRad);
+  const sideZ = Math.sin(crossingAt.headingRad);
+  chunk.branch.position.set(crossingAt.x - origin.x + sideX * 36, 0.012, crossingAt.z - origin.z + sideZ * 36);
+  chunk.branch.rotation.y = -crossingAt.headingRad;
+  chunk.branch.visible = index === 0 || index % 4 === 0;
+  chunk.crossing.position.set(crossingAt.x - origin.x, 0, crossingAt.z - origin.z);
+  chunk.crossing.rotation.y = -crossingAt.headingRad;
+  chunk.crossing.visible = chunk.branch.visible;
+
+  chunk.buildings.forEach((building, buildingIndex) => {
+    const station = sampleRouteAtDistance(routePoints, startDistanceM + (buildingIndex % 2 === 0 ? 8 : 35));
+    const side = buildingIndex < 2 ? -1 : 1;
+    const lateral = side * (20 + (buildingIndex % 2) * 6);
+    building.position.set(station.x - origin.x + Math.cos(station.headingRad) * lateral, 0, station.z - origin.z + Math.sin(station.headingRad) * lateral);
+    building.rotation.y = -station.headingRad;
+  });
+  chunk.index = index;
+};
+
+const createRouteGeometry = (points: Vector2[]) => {
+  const curvePoints = points.map((point) => new THREE.Vector3(point.x, 0.12, point.z));
+  const curve = new THREE.CatmullRomCurve3(curvePoints, false, 'catmullrom', 0.1);
+  return new THREE.TubeGeometry(curve, Math.max(32, points.length * 2), 0.12, 7, false);
+};
+
+const createDestinationMarker = () => {
+  const marker = new THREE.Group();
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 3, 8), new THREE.MeshStandardMaterial({ color: 0x56d7ee, emissive: 0x167b8a, emissiveIntensity: 0.6 }));
+  stem.position.y = 1.5;
+  const beacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.9, 0), new THREE.MeshStandardMaterial({ color: 0xffc65c, emissive: 0x9b5f12, emissiveIntensity: 0.8 }));
+  beacon.position.y = 3.4;
+  marker.add(stem, beacon);
+  return marker;
 };
 
 export function DrivingScene({ simulation, showRouteDuringDrive }: DrivingSceneProps) {
@@ -144,13 +333,34 @@ export function DrivingScene({ simulation, showRouteDuringDrive }: DrivingSceneP
     let renderer: THREE.WebGLRenderer;
     let animationFrame = 0;
     let disposed = false;
+    let lastFrameTime = 0;
+    let lastMetricTime = 0;
+    let frameCount = 0;
+    let totalFrameTime = 0;
+    const frameTimes = new Array<number>(300).fill(0);
+    let frameTimesCursor = 0;
+    let frameTimesFilled = 0;
+    let routeScenario = '';
+    let sceneTheme = '';
+    let routeLengthMeters = 0;
+    let previousSimTime = 0;
+    let renderedPoseReady = false;
+    let cameraPoseReady = false;
+    let renderedHeading = 0;
+    let renderedRouteIndex = Number.NaN;
     const trafficVisuals = new Map<string, THREE.Group>();
+    const signTextures = new Map<string, THREE.CanvasTexture>();
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x101a23);
-    scene.fog = new THREE.Fog(0x101a23, 42, 190);
-    const camera = new THREE.PerspectiveCamera(54, 1, 0.1, 260);
-    camera.position.set(0, 6.5, 12);
-    camera.lookAt(0, 1, -10);
+    scene.fog = new THREE.Fog(0x101a23, 48, 260);
+    const camera = new THREE.PerspectiveCamera(54, 1, 0.1, 520);
+    const cameraTarget = new THREE.PerspectiveCamera();
+    const targetVehiclePosition = new THREE.Vector3();
+    const renderedVehiclePosition = new THREE.Vector3();
+    const cameraPositionTarget = new THREE.Vector3();
+    const cameraLookTarget = new THREE.Vector3();
+    const forward = new THREE.Vector3();
+    const side = new THREE.Vector3();
 
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
@@ -161,91 +371,41 @@ export function DrivingScene({ simulation, showRouteDuringDrive }: DrivingSceneP
       renderer.domElement.setAttribute('aria-hidden', 'true');
       host.prepend(renderer.domElement);
 
-      const world = new THREE.Group();
-      scene.add(world);
-      const ground = new THREE.Mesh(new THREE.PlaneGeometry(180, 240), makeMaterial(0x202a30));
-      ground.rotation.x = -Math.PI / 2;
-      ground.position.set(0, -0.12, -75);
-      ground.receiveShadow = true;
-      world.add(ground);
-      const road = new THREE.Mesh(new THREE.PlaneGeometry(15, 230), makeMaterial(0x29333a, 0.96));
-      road.rotation.x = -Math.PI / 2;
-      road.position.set(0, 0, -76);
-      road.receiveShadow = true;
-      world.add(road);
-      const laneMaterial = makeMaterial(0xb2bbc0, 0.8);
-      const edgeMaterial = makeMaterial(0x6d7a80, 0.78);
-      for (let segment = 0; segment < 24; segment += 1) {
-        const z = 4 - segment * 9.5;
-        for (const x of [-1.8, 1.8]) {
-          const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.025, 4.4), laneMaterial);
-          stripe.position.set(x, 0.035, z);
-          world.add(stripe);
-        }
-      }
-      for (const x of [-7.1, 7.1]) {
-        const edge = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.04, 230), edgeMaterial);
-        edge.position.set(x, 0.04, -76);
-        world.add(edge);
-      }
-      for (const z of [-48, -104, -160]) {
-        const crossing = new THREE.Mesh(new THREE.PlaneGeometry(45, 14), makeMaterial(0x303a40));
-        crossing.rotation.x = -Math.PI / 2;
-        crossing.position.set(0, 0.012, z);
-        world.add(crossing);
-        for (let stripe = 0; stripe < 12; stripe += 1) {
-          const marking = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.025, 5.2), makeMaterial(0xaeb7ba));
-          marking.position.set(-5.1 + stripe * 0.92, 0.05, z);
-          world.add(marking);
-        }
-      }
-      const buildingColors = [0x3b4850, 0x4b5558, 0x39464f, 0x5a5c55, 0x43545a];
-      for (let index = 0; index < 22; index += 1) {
-        for (const side of [-1, 1]) {
-          const width = 5.2 + (index % 3) * 1.4;
-          const height = 5.5 + ((index * 7) % 9) * 1.35;
-          const depth = 7 + (index % 4) * 2;
-          const z = 12 - index * 9.3;
-          const building = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), makeMaterial(buildingColors[index % buildingColors.length]));
-          building.position.set(side * (12 + (index % 2) * 3), height / 2 - 0.05, z);
-          building.castShadow = true;
-          building.receiveShadow = true;
-          world.add(building);
-          const windowMaterial = new THREE.MeshStandardMaterial({ color: 0x9fc1c8, emissive: 0x84aeb5, emissiveIntensity: 0.12, roughness: 0.55 });
-          for (let row = 0; row < Math.min(4, Math.floor(height / 2.3)); row += 1) {
-            for (let col = 0; col < 2; col += 1) {
-              const windowPane = new THREE.Mesh(new THREE.PlaneGeometry(0.65, 0.75), windowMaterial);
-              windowPane.position.set(building.position.x - side * (width * 0.18 + col * 1.5), 1.5 + row * 1.6, z + depth / 2 + 0.01);
-              world.add(windowPane);
-            }
-          }
-        }
-      }
-
       const ambient = new THREE.HemisphereLight(0xc5d8e2, 0x273038, 1.55);
       scene.add(ambient);
       const keyLight = new THREE.DirectionalLight(0xffe8c5, 2.5);
       keyLight.position.set(-12, 28, 14);
       keyLight.castShadow = true;
       keyLight.shadow.mapSize.set(1024, 1024);
-      keyLight.shadow.camera.left = -24;
-      keyLight.shadow.camera.right = 24;
-      keyLight.shadow.camera.top = 35;
-      keyLight.shadow.camera.bottom = -35;
-      scene.add(keyLight);
+      keyLight.shadow.camera.left = -32;
+      keyLight.shadow.camera.right = 32;
+      keyLight.shadow.camera.top = 42;
+      keyLight.shadow.camera.bottom = -42;
+      keyLight.shadow.camera.far = 160;
+      keyLight.shadow.bias = -0.0003;
+      keyLight.shadow.normalBias = 0.035;
+      keyLight.shadow.camera.updateProjectionMatrix();
+      scene.add(keyLight, keyLight.target);
 
-      const routePoints = [
-        new THREE.Vector3(0, 0.08, 4), new THREE.Vector3(0, 0.08, -18),
-        new THREE.Vector3(0, 0.08, -36), new THREE.Vector3(3, 0.08, -53),
-        new THREE.Vector3(4, 0.08, -72), new THREE.Vector3(4, 0.08, -104),
-      ];
-      const routeCurve = new THREE.CatmullRomCurve3(routePoints);
-      const route = new THREE.Mesh(new THREE.TubeGeometry(routeCurve, 90, 0.12, 8, false), new THREE.MeshStandardMaterial({ color: 0x53d7ed, emissive: 0x12768a, emissiveIntensity: 0.5, roughness: 0.32 }));
-      route.position.y = 0.04;
+      const groundMaterial = makeMaterial(0x263138);
+      const roadMaterial = makeMaterial(0x39464d, 0.96);
+      const laneMaterial = makeMaterial(0xe2e7e8, 0.8);
+      const edgeMaterial = makeMaterial(0x8d9ba1, 0.78);
+      const branchMaterial = makeMaterial(0x364249, 0.95);
+      const crossingMaterial = makeMaterial(0xc5ced0);
+      const roadChunks = Array.from({ length: ROAD_CHUNK_COUNT }, () => createRoadChunk(groundMaterial, roadMaterial, laneMaterial, edgeMaterial, branchMaterial, crossingMaterial));
+      roadChunks.forEach((chunk) => scene.add(chunk.group));
+
+      const routeMaterial = new THREE.MeshStandardMaterial({ color: 0x53d7ed, emissive: 0x12768a, emissiveIntensity: 0.5, roughness: 0.32, transparent: true, opacity: 0.96 });
+      const route = new THREE.Mesh(new THREE.BufferGeometry(), routeMaterial);
+      route.position.set(0, 0, 0);
       scene.add(route);
+      const destinationMarker = createDestinationMarker();
+      scene.add(destinationMarker);
 
-      const egoShadow = new THREE.Mesh(new THREE.CircleGeometry(1.65, 32), new THREE.MeshBasicMaterial({ color: 0x030609, transparent: true, opacity: 0.34 }));
+      const egoShadow = new THREE.Mesh(new THREE.CircleGeometry(1, 32), new THREE.MeshBasicMaterial({ color: 0x030609, transparent: true, opacity: 0.3, depthWrite: false }));
       egoShadow.rotation.x = -Math.PI / 2;
+      egoShadow.scale.set(1.4, 1, 2.2);
       egoShadow.position.y = 0.025;
       scene.add(egoShadow);
       const egoVehicle = createVehicle(0xe9edf0);
@@ -256,7 +416,7 @@ export function DrivingScene({ simulation, showRouteDuringDrive }: DrivingSceneP
         for (const [id, visual] of trafficVisuals) {
           if (activeIds.has(id)) continue;
           scene.remove(visual);
-          disposeObject(visual);
+          disposeObject3DResources(visual);
           trafficVisuals.delete(id);
         }
         for (const object of snapshot.trafficObjects) {
@@ -268,7 +428,7 @@ export function DrivingScene({ simulation, showRouteDuringDrive }: DrivingSceneP
             scene.add(visual);
           }
           visual.position.set(object.position.x, 0, object.position.z);
-          visual.rotation.y = object.headingRad;
+          visual.rotation.y = -object.headingRad;
           if (object.kind === 'traffic-light') {
             const lenses = visual.userData.lenses as THREE.Mesh[] | undefined;
             if (lenses) {
@@ -277,6 +437,22 @@ export function DrivingScene({ simulation, showRouteDuringDrive }: DrivingSceneP
                 const material = lens.material as THREE.MeshStandardMaterial;
                 material.emissiveIntensity = index === activeIndex ? 0.9 : 0.04;
               });
+            }
+          }
+          if (object.kind === 'speed-sign') {
+            const face = visual.userData.signFace as THREE.Mesh | undefined;
+            const material = face?.material as THREE.MeshStandardMaterial | undefined;
+            if (face && material) {
+              const key = object.speedLimitKmh === null || object.speedLimitKmh === undefined ? 'unknown' : String(object.speedLimitKmh);
+              let texture = signTextures.get(key);
+              if (!texture) {
+                texture = makeSignTexture(object.speedLimitKmh ?? null) ?? undefined;
+                if (texture) signTextures.set(key, texture);
+              }
+              if (texture && material.map !== texture) {
+                material.map = texture;
+                material.needsUpdate = true;
+              }
             }
           }
         }
@@ -298,42 +474,146 @@ export function DrivingScene({ simulation, showRouteDuringDrive }: DrivingSceneP
 
       const animate = () => {
         if (disposed) return;
+        const now = performance.now();
+        const frameTimeMs = lastFrameTime === 0 ? 1000 / 60 : now - lastFrameTime;
+        const deltaSeconds = Math.min(0.1, frameTimeMs / 1000);
+        lastFrameTime = now;
+        frameCount += 1;
+        totalFrameTime += frameTimeMs;
+        frameTimes[frameTimesCursor] = frameTimeMs;
+        frameTimesCursor = (frameTimesCursor + 1) % frameTimes.length;
+        frameTimesFilled = Math.min(frameTimes.length, frameTimesFilled + 1);
+
         const snapshot = simulationRef.current;
         const night = snapshot.camera.theme === 'night';
-        scene.background = new THREE.Color(night ? 0x101a23 : 0xb8d1db);
-        (scene.fog as THREE.Fog).color.set(night ? 0x101a23 : 0xb8d1db);
-        ambient.intensity = night ? 1.05 : 2.25;
-        keyLight.intensity = night ? 2.1 : 3.4;
-        (route.material as THREE.MeshStandardMaterial).opacity = snapshot.camera.visualizationMode === 'driving' ? 0.56 : 0.96;
-        (route.material as THREE.MeshStandardMaterial).transparent = true;
+        if (sceneTheme !== snapshot.camera.theme) {
+          (scene.background as THREE.Color).setHex(night ? 0x101a23 : 0xb8d1db);
+          (scene.fog as THREE.Fog).color.setHex(night ? 0x101a23 : 0xb8d1db);
+          groundMaterial.color.setHex(night ? 0x263138 : 0x9ba8a4);
+          roadMaterial.color.setHex(night ? 0x39464d : 0x5f6d71);
+          laneMaterial.color.setHex(night ? 0xe2e7e8 : 0xf7f8f5);
+          edgeMaterial.color.setHex(night ? 0x8d9ba1 : 0x46545a);
+          branchMaterial.color.setHex(night ? 0x364249 : 0x67767a);
+          crossingMaterial.color.setHex(night ? 0xc5ced0 : 0xf8f8f4);
+          ambient.intensity = night ? 0.85 : 2.25;
+          keyLight.intensity = night ? 0.65 : 3.4;
+          const headlights = egoVehicle.userData.headlights as THREE.SpotLight[] | undefined;
+          headlights?.forEach((headlight) => { headlight.intensity = night ? 2400 : 0; });
+          sceneTheme = snapshot.camera.theme;
+        }
+
+        const simulationReset = snapshot.clock.elapsedSeconds < previousSimTime;
+        previousSimTime = snapshot.clock.elapsedSeconds;
+        if (simulationReset) {
+          renderedPoseReady = false;
+          cameraPoseReady = false;
+        }
+        if (routeScenario !== snapshot.scenario.id) {
+          route.geometry.dispose();
+          route.geometry = createRouteGeometry(snapshot.navigation.routePoints);
+          routeLengthMeters = getRouteLengthM(snapshot.navigation.routePoints);
+          const destination = sampleRouteAtDistance(snapshot.navigation.routePoints, routeLengthMeters);
+          destinationMarker.position.set(destination.x, 0, destination.z);
+          roadChunks.forEach((chunk) => { chunk.index = null; });
+          renderedRouteIndex = Number.NaN;
+          renderedPoseReady = false;
+          cameraPoseReady = false;
+          routeScenario = snapshot.scenario.id;
+        }
+        routeMaterial.opacity = snapshot.camera.visualizationMode === 'driving' ? 0.56 : 0.96;
         route.visible = snapshot.camera.visualizationMode !== 'driving' || showRouteRef.current;
         renderer.domElement.dataset.routeVisible = String(route.visible);
-        egoVehicle.position.set(snapshot.vehicle.position.x, 0, snapshot.vehicle.position.z);
-        egoVehicle.rotation.y = snapshot.vehicle.headingRad;
-        egoShadow.position.set(snapshot.vehicle.position.x, 0.03, snapshot.vehicle.position.z);
-        route.position.z = snapshot.vehicle.position.z;
-        syncTraffic(snapshot);
 
+        targetVehiclePosition.set(snapshot.vehicle.position.x, 0, snapshot.vehicle.position.z);
+        if (!renderedPoseReady) {
+          renderedVehiclePosition.copy(targetVehiclePosition);
+          renderedHeading = snapshot.vehicle.headingRad;
+          renderedPoseReady = true;
+        } else {
+          const poseBlend = 1 - Math.exp(-deltaSeconds * 18 * snapshot.clock.playbackRate);
+          renderedVehiclePosition.lerp(targetVehiclePosition, poseBlend);
+          const headingDelta = Math.atan2(Math.sin(snapshot.vehicle.headingRad - renderedHeading), Math.cos(snapshot.vehicle.headingRad - renderedHeading));
+          renderedHeading += headingDelta * poseBlend;
+        }
+        egoVehicle.position.copy(renderedVehiclePosition);
+        egoVehicle.rotation.y = -renderedHeading;
+        egoShadow.position.set(renderedVehiclePosition.x, 0.03, renderedVehiclePosition.z);
+        keyLight.position.set(renderedVehiclePosition.x - 12, 28, renderedVehiclePosition.z + 14);
+        keyLight.target.position.copy(renderedVehiclePosition);
+
+        const routeDistanceM = snapshot.vehicle.gpsAvailable
+          ? snapshot.navigation.routeProgress * routeLengthMeters
+          : projectRouteDistance(snapshot.vehicle.position, snapshot.navigation.routePoints);
+        destinationMarker.visible = snapshot.camera.visualizationMode !== 'driving'
+          && routeDistanceM >= routeLengthMeters - 400;
+        const routeIndex = Math.floor(routeDistanceM / ROAD_CHUNK_LENGTH_M);
+        if (routeIndex !== renderedRouteIndex) {
+          const chunkIndices = getActiveRoadChunkIndices(Math.max(0, routeDistanceM));
+          chunkIndices.forEach((index, slotIndex) => {
+            updateRoadChunk(roadChunks[slotIndex], index, snapshot.navigation.routePoints);
+          });
+          renderedRouteIndex = routeIndex;
+        }
+        syncTraffic(snapshot);
+        renderer.domElement.dataset.resourceScenario = snapshot.scenario.id;
+        renderer.domElement.dataset.mode = snapshot.camera.visualizationMode;
+        renderer.domElement.dataset.theme = snapshot.camera.theme;
+        renderer.domElement.dataset.destinationMarkerVisible = String(destinationMarker.visible);
+
+        const heading = renderedHeading;
+        forward.set(Math.sin(heading), 0, -Math.cos(heading));
+        side.set(Math.cos(heading), 0, Math.sin(heading));
         const driving = snapshot.camera.visualizationMode === 'driving';
         const overview = snapshot.camera.visualizationMode === 'overview';
-        const targetCamera = overview
-          ? new THREE.Vector3(snapshot.vehicle.position.x + 1, 34, snapshot.vehicle.position.z + 29)
-          : driving
-            ? new THREE.Vector3(snapshot.vehicle.position.x, 6.8, snapshot.vehicle.position.z + 13.5)
-            : new THREE.Vector3(snapshot.vehicle.position.x, 17, snapshot.vehicle.position.z + 24);
-        camera.position.lerp(targetCamera, overview ? 0.045 : 0.075);
+        const cameraDistance = overview ? 28 : driving ? 9.5 : 18;
+        const cameraHeight = overview ? 27 : driving ? 4.8 : 13;
+        cameraPositionTarget.set(
+          renderedVehiclePosition.x - forward.x * cameraDistance,
+          cameraHeight,
+          renderedVehiclePosition.z - forward.z * cameraDistance,
+        );
+        cameraLookTarget.copy(renderedVehiclePosition).addScaledVector(forward, overview ? 24 : driving ? 4.5 : 6).addScaledVector(side, overview ? 0 : 1.5);
+        cameraLookTarget.y = overview ? 0 : 1.2;
+        cameraTarget.position.copy(cameraPositionTarget);
+        cameraTarget.lookAt(cameraLookTarget);
+        if (!cameraPoseReady) {
+          camera.position.copy(cameraPositionTarget);
+          camera.quaternion.copy(cameraTarget.quaternion);
+          cameraPoseReady = true;
+        } else {
+          camera.position.lerp(cameraPositionTarget, 1 - Math.exp(-deltaSeconds * 8 * snapshot.clock.playbackRate));
+          camera.quaternion.slerp(cameraTarget.quaternion, 1 - Math.exp(-deltaSeconds * 9 * snapshot.clock.playbackRate));
+        }
         camera.fov = overview ? 49 : driving ? 54 : 50;
         camera.updateProjectionMatrix();
-        const targetLook = overview
-          ? new THREE.Vector3(snapshot.vehicle.position.x, 0, snapshot.vehicle.position.z - 31)
-          : driving
-            ? new THREE.Vector3(snapshot.vehicle.position.x, 1, snapshot.vehicle.position.z - 12)
-            : new THREE.Vector3(snapshot.vehicle.position.x + 1.5, 0, snapshot.vehicle.position.z - 18);
-        camera.lookAt(targetLook);
         renderer.render(scene, camera);
+
+        renderer.domElement.dataset.egoX = snapshot.vehicle.position.x.toFixed(3);
         renderer.domElement.dataset.egoZ = snapshot.vehicle.position.z.toFixed(3);
+        renderer.domElement.dataset.cameraHeading = renderedHeading.toFixed(3);
         renderer.domElement.dataset.simTime = snapshot.clock.elapsedSeconds.toFixed(3);
-        renderer.domElement.dataset.frame = String(Number(renderer.domElement.dataset.frame || 0) + 1);
+        renderer.domElement.dataset.routeAnchorX = String(snapshot.navigation.routePoints[0]?.x ?? 0);
+        renderer.domElement.dataset.routeAnchorZ = String(snapshot.navigation.routePoints[0]?.z ?? 0);
+        renderer.domElement.dataset.speedSignLimit = String(snapshot.trafficObjects.find((object) => object.kind === 'speed-sign')?.speedLimitKmh ?? 'UNKNOWN');
+        renderer.domElement.dataset.roadChunkCount = String(roadChunks.length);
+        renderer.domElement.dataset.roadChunkFirst = String(roadChunks[0].index ?? '');
+        renderer.domElement.dataset.roadChunkLast = String(roadChunks.at(-1)?.index ?? '');
+        renderer.domElement.dataset.roadCoverageBehindM = String(ROAD_CHUNKS_BEHIND * ROAD_CHUNK_LENGTH_M);
+        renderer.domElement.dataset.roadCoverageAheadM = String(ROAD_CHUNK_AHEAD * ROAD_CHUNK_LENGTH_M);
+        if (now - lastMetricTime >= 1000) {
+          const sortedFrameTimes = frameTimes.slice(0, frameTimesFilled).sort((a, b) => a - b);
+          renderer.domElement.dataset.fpsAverage = (frameCount / Math.max(0.001, totalFrameTime / 1000)).toFixed(1);
+          renderer.domElement.dataset.frameTimeP95Ms = (sortedFrameTimes[Math.min(sortedFrameTimes.length - 1, Math.floor(sortedFrameTimes.length * 0.95))] ?? 0).toFixed(2);
+          renderer.domElement.dataset.drawCalls = String(renderer.info.render.calls);
+          renderer.domElement.dataset.geometryCount = String(renderer.info.memory.geometries);
+          renderer.domElement.dataset.textureCount = String(renderer.info.memory.textures);
+          let sceneObjectCount = 0;
+          scene.traverse(() => { sceneObjectCount += 1; });
+          renderer.domElement.dataset.sceneObjectCount = String(sceneObjectCount);
+          renderer.domElement.dataset.metricsScenario = snapshot.scenario.id;
+          renderer.domElement.dataset.frame = String(frameCount);
+          lastMetricTime = now;
+        }
         animationFrame = window.requestAnimationFrame(animate);
       };
       animationFrame = window.requestAnimationFrame(animate);
@@ -342,16 +622,8 @@ export function DrivingScene({ simulation, showRouteDuringDrive }: DrivingSceneP
         disposed = true;
         window.cancelAnimationFrame(animationFrame);
         resizeObserver.disconnect();
-        scene.traverse((object) => {
-          if (object instanceof THREE.Mesh) {
-            object.geometry.dispose();
-            const materials = Array.isArray(object.material) ? object.material : [object.material];
-            materials.forEach((material) => {
-              if ('map' in material && material.map instanceof THREE.Texture) material.map.dispose();
-              material.dispose();
-            });
-          }
-        });
+        disposeObject3DResources(scene);
+        signTextures.clear();
         trafficVisuals.clear();
         renderer.dispose();
         renderer.domElement.remove();
@@ -368,6 +640,7 @@ export function DrivingScene({ simulation, showRouteDuringDrive }: DrivingSceneP
       return () => {
         disposed = true;
         if (animationFrame) window.cancelAnimationFrame(animationFrame);
+        disposeObject3DResources(scene);
         if (typeof renderer !== 'undefined') renderer.dispose();
       };
     }
@@ -375,7 +648,7 @@ export function DrivingScene({ simulation, showRouteDuringDrive }: DrivingSceneP
 
   return (
     <>
-      <div className="scene-shell" ref={hostRef} data-renderer={status} role="img" aria-label="Procedural Three.js scene with a simulated vehicle, road, buildings and traffic">
+      <div className="scene-shell" ref={hostRef} data-renderer={status} role="img" aria-label="Procedural Three.js scene with a simulated vehicle, continuous recycled roads, buildings and traffic">
         {status === 'loading' && <div className="scene-message">Initializing 3D simulation…</div>}
         {status === 'error' && (
           <div className="webgl-error" role="alert">
@@ -390,3 +663,4 @@ export function DrivingScene({ simulation, showRouteDuringDrive }: DrivingSceneP
     </>
   );
 }
+

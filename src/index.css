@@ -169,6 +169,52 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); o
 .text-action span { margin-left: 4px; }
 .text-action:hover { color: #b1eeff; }
 
+.app-shell[data-theme='day'] .instrument-panel,
+.app-shell[data-theme='day'] .route-panel,
+.app-shell[data-theme='day'] .maneuver-panel {
+  padding: 14px;
+  border: 1px solid rgba(16, 24, 32, .14);
+  border-radius: 12px;
+  color: #101820;
+  background: rgba(247, 250, 251, .95);
+  box-shadow: 0 12px 32px rgba(22, 42, 54, .14);
+  text-shadow: none;
+  backdrop-filter: blur(10px);
+}
+.app-shell[data-theme='day'] .instrument-panel { top: 20px; left: 20px; }
+.app-shell[data-theme='day'] .route-panel { top: 20px; right: 20px; border-left: 1px solid rgba(16, 24, 32, .14); }
+.app-shell[data-theme='day'] .maneuver-panel { left: 20px; bottom: 20px; border-top: 1px solid rgba(16, 24, 32, .14); }
+.app-shell[data-theme='day'] .eyebrow,
+.app-shell[data-theme='day'] .route-panel .eyebrow,
+.app-shell[data-theme='day'] .gps-indicator,
+.app-shell[data-theme='day'] .limit-badge,
+.app-shell[data-theme='day'] .route-stats span,
+.app-shell[data-theme='day'] .route-footer,
+.app-shell[data-theme='day'] .copilot-copy,
+.app-shell[data-theme='day'] .maneuver-panel small { color: #465662; }
+.app-shell[data-theme='day'] .speed-readout,
+.app-shell[data-theme='day'] .speed-readout strong,
+.app-shell[data-theme='day'] .route-panel h2,
+.app-shell[data-theme='day'] .route-stats b,
+.app-shell[data-theme='day'] .copilot-head b,
+.app-shell[data-theme='day'] .maneuver-panel strong { color: #101820; }
+.app-shell[data-theme='day'] .speed-readout span,
+.app-shell[data-theme='day'] .limit-badge b { color: #465662; }
+.app-shell[data-theme='day'] .limit-ring { border-color: #b4232c; color: #101820; background: #fff; }
+.app-shell[data-theme='day'] .instrument-divider,
+.app-shell[data-theme='day'] .copilot-divider,
+.app-shell[data-theme='day'] .route-stat-divider { background: #c7d2d9; }
+.app-shell[data-theme='day'] .status-caption { color: #465662; }
+.app-shell[data-theme='day'] .warning-strip { background: #fff; box-shadow: 0 4px 12px rgba(22, 42, 54, .1); }
+.app-shell[data-theme='day'] .warning-strip small { color: #26343d; }
+.app-shell[data-theme='day'] .mode-controls { border-color: #b8c7cf; background: rgba(247, 250, 251, .96); }
+.app-shell[data-theme='day'] .mode-controls button { color: #344550; }
+.app-shell[data-theme='day'] .mode-controls button:hover { color: #101820; background: rgba(8, 127, 154, .08); }
+.app-shell[data-theme='day'] .mode-controls button[aria-pressed='true'] { color: #075b70; background: rgba(8, 127, 154, .12); box-shadow: inset 0 0 0 1px rgba(8, 127, 154, .35); }
+.app-shell[data-theme='day'] .control-separator { background: #c7d2d9; }
+.app-shell[data-theme='day'] .speed-meta { flex-wrap: wrap; }
+.app-shell[data-theme='day'] .gps-indicator { white-space: nowrap; }
+
 .maneuver-panel { left: 30px; bottom: 26px; display: flex; align-items: center; gap: 12px; width: 255px; padding: 10px 12px 10px 0; border-top: 1px solid rgba(255, 255, 255, .22); text-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
 .maneuver-arrow { display: grid; flex: 0 0 35px; height: 35px; place-items: center; border: 1px solid rgba(103, 215, 245, .65); border-radius: 9px 9px 9px 3px; color: var(--accent); font-size: 23px; }
 .maneuver-panel > div { display: flex; flex-direction: column; gap: 4px; }
@@ -307,4 +353,106 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); o
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}
+
+
+
+/* Remediation: make the road corridor, secondary information and warning states readable. */
+.scene-caption {
+  padding: 5px 8px;
+  border: 1px solid rgba(226, 237, 242, .22);
+  border-radius: 5px;
+  color: #f4f7fa;
+  background: rgba(8, 13, 18, .78);
+  font-size: 10px;
+  letter-spacing: .08em;
+}
+.speed-readout span { font-size: 15px; }
+.limit-badge { font-size: 10px; }
+.limit-badge b { font-size: 9px; }
+.gps-indicator { font-size: 10px; }
+.status-caption { font-size: 10px; }
+.warning-strip b { font-size: 10px; }
+.warning-strip small { font-size: 12px; }
+.route-stats span, .route-footer { font-size: 10px; }
+.copilot-head span { font-size: 9px; }
+.copilot-copy, .text-action { font-size: 12px; }
+.maneuver-panel .eyebrow { font-size: 10px; }
+.maneuver-panel .eyebrow b { font-size: 9px; }
+.maneuver-panel strong { font-size: 16px; }
+.maneuver-panel small { font-size: 12px; }
+.mode-controls button { font-size: 12px; }
+.demo-label b { font-size: 11px; }
+.demo-label small { font-size: 10px; }
+.scenario-control > span, .rate-control > span { font-size: 10px; }
+.scenario-control select, .rate-control select { font-size: 12px; }
+.play-button, .reset-button { font-size: 12px; }
+.simulation-state { font-size: 10px; }
+
+.app-shell[data-theme='day'] .warning-strip { width: 100%; }
+.app-shell[data-theme='day'] .warning-strip b { color: #704000; }
+.app-shell[data-theme='day'] .severity-critical .warning-strip b,
+.app-shell[data-theme='day'] .warning-strip.severity-critical b { color: #8d1921; }
+.app-shell[data-theme='day'] .warning-strip.severity-info b { color: #075b70; }
+.app-shell[data-theme='day'] .warning-symbol { color: #704000; }
+.app-shell[data-theme='day'] .warning-strip.severity-critical .warning-symbol { color: #8d1921; }
+.app-shell[data-theme='day'] .warning-strip.severity-info .warning-symbol { color: #075b70; }
+.app-shell[data-theme='day'] .warning-strip { border-left-color: #8a5200; }
+.app-shell[data-theme='day'] .warning-strip.severity-critical { border-left-color: #b4232c; }
+.app-shell[data-theme='day'] .warning-strip.severity-info { border-left-color: #087f9a; }
+
+@media (max-width: 760px) {
+  .scene-caption { display: none; }
+  .maneuver-panel { bottom: 84px; width: min(190px, calc(100vw - 30px)); }
+  .mode-controls { bottom: 12px; }
+}
+@media (max-width: 430px) {
+  .simulation-pill { display: none; }
+  .maneuver-panel { bottom: 88px; width: min(165px, calc(100vw - 24px)); }
+  .maneuver-panel small { font-size: 11px; }
+  .mode-controls { right: 8px; bottom: 10px; }
+}
+
+
+.route-panel {
+  padding: 14px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 10px;
+  background: #111a22;
+  text-shadow: none;
+}
+.app-shell[data-theme='day'] .route-panel {
+  border-color: rgba(16, 24, 32, .14);
+  background: #f7fafb;
+}
+.scene-caption { top: 16px; bottom: auto; }
+@media (max-width: 760px) {
+  .route-panel { padding: 10px; }
+  .copilot-copy, .text-action { font-size: 10px; }
+  .maneuver-panel strong { font-size: 14px; }
+  .maneuver-panel small { font-size: 10px; }
+  .mode-controls button { font-size: 10px; }
+}
+
+
+
+.route-progress-track { position: relative; }
+.route-progress-track::after { content: ''; position: absolute; top: -2px; right: 0; width: 6px; height: 6px; border: 1px solid var(--surface); border-radius: 50%; background: var(--accent); }
+
+@media (max-width: 760px) {
+  .route-stats > div:not(.route-stat-divider) { min-width: 0; }
+  .route-stats span { line-height: 1.25; white-space: normal; }
+  .route-footer { align-items: flex-start; gap: 6px; }
+  .route-footer span { min-width: 0; line-height: 1.25; }
+  .route-footer span:last-child { text-align: right; }
+}
+@media (max-width: 430px) {
+  .route-panel { width: min(160px, calc(46vw - 8px)); }
+  .route-panel h2 { overflow-wrap: anywhere; }
+  .route-stats { gap: 5px; }
+  .route-stats > div:last-child { flex: 1; }
+  .route-stats b { font-size: 11px; }
+  .route-stats span, .route-footer { font-size: 8px; letter-spacing: .02em; }
+  .route-footer { gap: 4px; }
+  .copilot-copy { max-width: 112px; }
 }

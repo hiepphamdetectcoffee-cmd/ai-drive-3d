@@ -5,6 +5,7 @@ export type SimulationStatus = 'idle' | 'running' | 'paused';
 export type NavigationStatus = 'NAVIGATING' | 'GPS_LOST' | 'OFF_ROUTE' | 'ARRIVED';
 export type TrafficObjectKind = 'vehicle' | 'motorcycle' | 'pedestrian' | 'traffic-light' | 'speed-sign';
 export type WarningSeverity = 'info' | 'caution' | 'critical';
+export type WarningLifecycle = 'ACTIVE' | 'RESOLVED' | 'EXPIRED';
 
 export interface Vector2 {
   x: number;
@@ -28,6 +29,7 @@ export interface VehicleState {
 export interface NavigationState {
   status: NavigationStatus;
   routeProgress: number;
+  routePoints: Vector2[];
   nextManeuver: string;
   distanceToManeuverM: number;
   destination: string;
@@ -41,6 +43,7 @@ export interface TrafficObject {
   position: Vector2;
   headingRad: number;
   speedKmh: number;
+  speedLimitKmh?: number | null;
   state?: 'red' | 'yellow' | 'green' | 'visible';
 }
 
@@ -51,6 +54,8 @@ export interface TrafficWarning {
   message: string;
   startedAtSeconds: number;
   deduplicationKey: string;
+  lifecycle: WarningLifecycle;
+  resolvedAtSeconds?: number;
   provenance: 'SIMULATION';
 }
 
