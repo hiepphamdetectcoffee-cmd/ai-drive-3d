@@ -1,0 +1,208 @@
+import { useEffect, useRef, useState } from 'react';
+import * as maplibregl from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { Protocol } from 'pmtiles';
+import type { GeoPlaybackState } from '../domain/geoPlayback';
+import { H01_ROUTE } from '../domain/geoPlayback';
+import type { Theme, VisualizationMode } from '../domain/types';
+import { buildHanoiStyle, isHostedGlyphRange, MAP_ARCHIVE_PATH, MAP_BOUNDS } from './mapStyle';
+import { createVehicleLayer } from './vehicleLayer';
+import type { VehicleLayer } from './vehicleLayer';
+
+interface HanoiMapViewProps {
+  playback: GeoPlaybackState;
+  mode: VisualizationMode;
+  theme: Theme;
+}
+
+let protocolsRegistered = false;
+let missingGlyphRanges = 0;
+const registerProtocols = () => {
+  if (protocolsRegistered) return;
+  maplibregl.addProtocol('pmtiles', new Protocol().tile);
+  // Glyphs are self-hosted. Ranges we do not host (e.g. CJK name variants) resolve to an empty glyph set
+  // instead of a remote request, so those characters are simply not drawn.
+  maplibregl.addProtocol('localglyphs', async (params, abortController) => {
+    const match = /^localglyphs:\/\/(.+)\/(\d+-\d+)$/.exec(params.url);
+    const fontstack = match ? decodeURIComponent(match[1]) : '';
+    const range = match?.[2] ?? '';
+    if (!isHostedGlyphRange(fontstack, range)) {
+      missingGlyphRanges += 1;
+      return { data: new ArrayBuffer(0) };
+    }
+    const response = await fetch(`/maps/fonts/${encodeURIComponent(fontstack)}/${range}.pbf`, { signal: abortController.signal });
+    if (!response.ok) throw new Error(`Glyph range ${fontstack} ${range} unavailable (${response.status})`);
+    return { data: await response.arrayBuffer() };
+  });
+  protocolsRegistered = true;
+};
+
+const CAMERA = {
+  driving: { zoom: 18.3, pitch: 70, padding: 0.34 },
+  navigation: { zoom: 17.2, pitch: 55, padding: 0.18 },
+} as const;
+
+const routeBounds = () => {
+  const bounds = new maplibregl.LngLatBounds();
+  H01_ROUTE.points.forEach((point) => bounds.extend([point.lng, point.lat]));
+  return bounds;
+};
+
+export default function HanoiMapView({ playback, mode, theme }: HanoiMapViewProps) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const layerRef = useRef<VehicleLayer | null>(null);
+  const playbackRef = useRef(playback);
+  const modeRef = useRef(mode);
+  const themeRef = useRef(theme);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [errorMessage, setErrorMessage] = useState('');
+
+  useEffect(() => {
+    playbackRef.current = playback;
+    modeRef.current = mode;
+  }, [playback, mode]);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return undefined;
+    registerProtocols();
+    let disposed = false;
+    let animationFrame = 0;
+    let map: maplibregl.Map;
+    try {
+      map = new maplibregl.Map({
+        container: host,
+        style: buildHanoiStyle({ archiveUrl: `${window.location.origin}${MAP_ARCHIVE_PATH}`, theme: themeRef.current, route: H01_ROUTE.points }),
+        bounds: routeBounds(),
+        fitBoundsOptions: { padding: 60 },
+        maxBounds: [[MAP_BOUNDS[0][0] - 0.01, MAP_BOUNDS[0][1] - 0.01], [MAP_BOUNDS[1][0] + 0.01, MAP_BOUNDS[1][1] + 0.01]],
+        minZoom: 13,
+        maxZoom: 19.5,
+        maxPitch: 75,
+        attributionControl: false,
+        canvasContextAttributes: { antialias: true },
+      });
+    } catch (error) {
+      host.dataset.mapState = 'error';
+      queueMicrotask(() => {
+        if (disposed) return;
+        setErrorMessage(error instanceof Error ? error.message : 'Map renderer could not be created.');
+        setStatus('error');
+      });
+      return () => { disposed = true; };
+    }
+    mapRef.current = map;
+    host.dataset.mapErrors = '0';
+    host.dataset.webglContext = 'ok';
+
+    const addVehicleLayer = () => {
+      if (map.getLayer('vehicle-3d')) return;
+      const layer = layerRef.current ?? createVehicleLayer();
+      layerRef.current = layer;
+      map.addLayer(layer);
+      host.dataset.vehicleLayerGeneration = String(layer.generation);
+    };
+    map.on('style.load', addVehicleLayer);
+    map.on('load', () => {
+      host.dataset.mapState = 'ready';
+      setStatus('ready');
+    });
+    map.on('idle', () => {
+      host.dataset.buildings3dRendered = String(map.queryRenderedFeatures({ layers: ['buildings-3d'] }).length);
+      host.dataset.missingGlyphRanges = String(missingGlyphRanges);
+    });
+    map.on('error', (event) => {
+      host.dataset.mapErrors = String(Number(host.dataset.mapErrors ?? '0') + 1);
+      host.dataset.lastMapError = event.error?.message ?? 'unknown';
+    });
+    map.on('webglcontextlost', () => { host.dataset.webglContext = 'lost'; });
+    map.on('webglcontextrestored', () => {
+      host.dataset.webglContext = 'restored';
+      // Rebuild the Three.js overlay on the restored context; its old GPU resources died with the old one.
+      if (map.getLayer('vehicle-3d')) map.removeLayer('vehicle-3d');
+      layerRef.current = createVehicleLayer();
+      addVehicleLayer();
+    });
+
+    let lastFrame = 0;
+    let rendered: { lng: number; lat: number; heading: number } | null = null;
+    let lastMode: VisualizationMode | null = null;
+    const animate = (now: number) => {
+      if (disposed) return;
+      const dt = lastFrame === 0 ? 1 / 60 : Math.min(0.1, (now - lastFrame) / 1000);
+      lastFrame = now;
+      const snapshot = playbackRef.current;
+      const fix = snapshot.telemetry.lastValid;
+      if (!fix) {
+        rendered = null;
+      } else if (!rendered || snapshot.elapsedS === 0) {
+        rendered = { lng: fix.longitude, lat: fix.latitude, heading: fix.heading_deg };
+      } else {
+        // Smooth between 1 Hz fixes on the animation frame; ingest rate is independent of render rate.
+        const blend = 1 - Math.exp(-dt * 4 * snapshot.playbackRate);
+        rendered.lng += (fix.longitude - rendered.lng) * blend;
+        rendered.lat += (fix.latitude - rendered.lat) * blend;
+        const delta = ((fix.heading_deg - rendered.heading + 540) % 360) - 180;
+        rendered.heading = (rendered.heading + delta * blend + 360) % 360;
+      }
+      const current = snapshot.freshness === 'current';
+      layerRef.current?.setPose(rendered ? { lng: rendered.lng, lat: rendered.lat, headingDeg: rendered.heading, current } : null);
+
+      const activeMode = modeRef.current;
+      if (activeMode === 'overview') {
+        if (lastMode !== 'overview') map.fitBounds(routeBounds(), { padding: 70, bearing: 0, pitch: 30, duration: 0 });
+      } else if (rendered) {
+        const camera = CAMERA[activeMode];
+        map.jumpTo({
+          center: [rendered.lng, rendered.lat],
+          bearing: rendered.heading,
+          pitch: camera.pitch,
+          zoom: camera.zoom,
+          padding: { top: host.clientHeight * camera.padding, bottom: 0, left: 0, right: 0 },
+        });
+      }
+      lastMode = activeMode;
+      host.dataset.mode = activeMode;
+      host.dataset.vehicleVisible = String(rendered !== null);
+      host.dataset.vehicleCurrent = String(rendered !== null && current);
+      host.dataset.vehicleLng = rendered ? rendered.lng.toFixed(7) : '';
+      host.dataset.vehicleLat = rendered ? rendered.lat.toFixed(7) : '';
+      host.dataset.cameraPitch = map.getPitch().toFixed(1);
+      host.dataset.cameraBearing = map.getBearing().toFixed(1);
+      host.dataset.cameraZoom = map.getZoom().toFixed(2);
+      animationFrame = window.requestAnimationFrame(animate);
+    };
+    animationFrame = window.requestAnimationFrame(animate);
+
+    return () => {
+      disposed = true;
+      window.cancelAnimationFrame(animationFrame);
+      map.remove();
+      mapRef.current = null;
+      layerRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || themeRef.current === theme) return;
+    themeRef.current = theme;
+    map.setStyle(buildHanoiStyle({ archiveUrl: `${window.location.origin}${MAP_ARCHIVE_PATH}`, theme, route: H01_ROUTE.points }));
+    if (hostRef.current) hostRef.current.dataset.theme = theme;
+  }, [theme]);
+
+  return (
+    <div className="map-shell" ref={hostRef} data-map-state={status} data-theme={theme} role="img" aria-label="Hà Nội map from OpenStreetMap data with a simulated vehicle">
+      {status === 'loading' && <div className="scene-message">Loading Hà Nội map…</div>}
+      {status === 'error' && (
+        <div className="webgl-error" role="alert">
+          <span className="error-mark" aria-hidden="true">!</span>
+          <strong>Map renderer unavailable</strong>
+          <span>The Hà Nội map requires a browser with WebGL enabled.</span>
+          <small>{errorMessage}</small>
+        </div>
+      )}
+    </div>
+  );
+}

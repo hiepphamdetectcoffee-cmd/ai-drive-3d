@@ -98,13 +98,14 @@ test('turn, deviation, warning lifecycle, GPS staleness and terminal arrival are
   await page.getByRole('button', { name: 'Start simulation' }).click();
   await expect(page.locator('.maneuver-arrow')).toHaveText('↱');
   await expect.poll(async () => Number(await app.getAttribute('data-sim-time'))).toBeGreaterThan(4.5);
-  expect(Number(await canvas.getAttribute('data-ego-x'))).toBeGreaterThan(8);
-  expect(Number(await canvas.getAttribute('data-camera-heading'))).toBeGreaterThan(1.4);
+  // Canvas data-* attributes are written on the next animation frame, which can lag React on a software renderer.
+  await expect.poll(async () => Number(await canvas.getAttribute('data-ego-x'))).toBeGreaterThan(8);
+  await expect.poll(async () => Number(await canvas.getAttribute('data-camera-heading'))).toBeGreaterThan(1.4);
 
   await selectScenario(page, 'S09', 4);
   await page.getByRole('button', { name: 'Start simulation' }).click();
   await expect(app).toHaveAttribute('data-navigation-status', 'OFF_ROUTE', { timeout: 8_000 });
-  expect(Number(await canvas.getAttribute('data-ego-x'))).toBeGreaterThan(5);
+  await expect.poll(async () => Number(await canvas.getAttribute('data-ego-x'))).toBeGreaterThan(5);
   expect(Number(await app.getAttribute('data-active-warning-count'))).toBeGreaterThan(0);
 
   await selectScenario(page, 'S05', 4);

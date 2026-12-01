@@ -15,6 +15,9 @@
     "build": "tsc -b && vite build"
   },
   "dependencies": {
+    "@protomaps/basemaps": "5.7.2",
+    "maplibre-gl": "6.18.0",
+    "pmtiles": "4.5.0",
     "react": "19.0.0",
     "react-dom": "19.0.0",
     "three": "0.172.0",

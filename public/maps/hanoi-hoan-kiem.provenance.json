@@ -1,0 +1,23 @@
+{
+  "archive": "hanoi-hoan-kiem.pmtiles",
+  "sha256": "903fee5fe675c17c44ea415c2d012f8bcf958cdd04564a448e50542f50311d4e",
+  "bytes": 2712228,
+  "tiles": 33,
+  "zoom": [
+    0,
+    15
+  ],
+  "bbox_wgs84": [
+    105.834,
+    21.014,
+    105.866,
+    21.04
+  ],
+  "source_url": "https://build.protomaps.com/20261130.pmtiles",
+  "source_build_date": "20261130",
+  "source_attribution": "<a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">&copy; OpenStreetMap</a>",
+  "source_planetiler_version": "0.10.2",
+  "source_osm_replication_timestamp": "2026-11-30T04:00:00Z",
+  "data_license": "ODbL-1.0",
+  "extracted_with": "scripts/map/extract_hanoi_pmtiles.py, pmtiles 3.8.1"
+}
